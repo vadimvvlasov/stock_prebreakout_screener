@@ -115,9 +115,7 @@ def _window_valid(
     return bool((h > 0).all() and (lo > 0).all() and (c > 0).all() and (h >= lo).all())
 
 
-def _rising_prices(
-    points: SwingPoints, kind: int, start: int
-) -> FloatArray | None:
+def _rising_prices(points: SwingPoints, kind: int, start: int) -> FloatArray | None:
     """Prices of swing points of ``kind`` from ``start`` on, if strictly rising."""
     keep = (points.kind == kind) & (points.extreme_idx >= start)
     prices = points.price[keep]  # already in time order
