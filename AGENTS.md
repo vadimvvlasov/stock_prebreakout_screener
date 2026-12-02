@@ -15,5 +15,6 @@ for backend, use uv for dependency management. a few useful commands:
 Documents
 
 - `docs/process.md` - how work is organized
+- `docs/tasks.md` - shared conventions for all tasks (the tasks themselves are GitHub issues)
 - Before writing tests, read `docs/testing-guidelines.md`
 - For anything touching the UI, read `docs/design-system.md`

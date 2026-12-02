@@ -1,4 +1,4 @@
-- Tasks are GitHub issues, one at a time
+- Tasks are GitHub issues, one at a time (issue #N = task N in `docs/tasks.md`; labels `phase-0` to `phase-5`)
 - each task is done in a new session and a separate git branch (branch off main, one task = one branch)
-- Read the acceptance criteria before starting and before closing
+- Read the issue's Goal and Description, and the shared conventions in `docs/tasks.md`, before starting and before closing
 - Commit regularly

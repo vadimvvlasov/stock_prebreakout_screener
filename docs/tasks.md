@@ -1,5 +1,7 @@
 # Backlog — Stock Pre-Breakout Screener
 
+> The tasks below are tracked as GitHub issues (issue #N = task N, labels `phase-0` to `phase-5`). The issues are the working backlog; this file is the original source text and holds the shared conventions that every issue refers to.
+
 Sources: `stock_prebreakout_screener_spec.md` (strategy concept v0.1) and the handoff package (`01_ARCHITECTURE_HANDOFF`, `02_DATA_STRATEGY_AND_PIT`).
 
 Conventions that apply to every task:
