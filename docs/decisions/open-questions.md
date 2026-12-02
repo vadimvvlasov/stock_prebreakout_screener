@@ -23,8 +23,8 @@ open, the column holds `-`.
 |---|---|---|---|---|
 | Q1 | How are overlapping swing-high clusters grouped, and how is the "at most 1 ATR" condition checked (pairwise, relative to the median, or another way)? | Resistance clustering (#32) | decided | [ADR-005](ADR-005-resistance-clustering.md) |
 | Q2 | How is the allowed deviation of swing lows normalized by ATR when computing the share of rising lows and the regression slope? | Rising swing lows check (#34) | decided | [ADR-006](ADR-006-rising-swing-lows-atr-tolerance.md) |
-| Q3 | What scale or normalization and what numeric tolerance define a "non-negative" slope of the regression of `log(Stock / ETF)`? | Relative strength line features (#36) | open | - |
-| Q4 | How is the distance to the 52-week maximum of relative strength measured (daily or weekly values, closes or extremes)? | Relative strength line features (#36) | open | - |
+| Q3 | What scale or normalization and what numeric tolerance define a "non-negative" slope of the regression of `log(Stock / ETF)`? | Relative strength line features (#36) | decided | [ADR-008](ADR-008-relative-strength-line.md) |
+| Q4 | How is the distance to the 52-week maximum of relative strength measured (daily or weekly values, closes or extremes)? | Relative strength line features (#36) | decided | [ADR-008](ADR-008-relative-strength-line.md) |
 | Q5 | What formula compares the 13-52 week windows, how are equal scores resolved, and how is excessive preference for one window length prevented? | Best-window selection (#42) | open | - |
 | Q6 | At what moment are the resistance and the base window fixed, so that a daily move above the level does not retroactively change the boundaries or a candidate's history? | Base boundary freezing (#43) | open | - |
 | Q7 | How is a single 13-26 week segment chosen as the prior impulse, and how are its swing highs and lows evaluated, when several segments qualify? | Prior impulse detector (#31) | decided | [ADR-004](ADR-004-prior-impulse-window-selection.md) |
