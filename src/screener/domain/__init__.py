@@ -10,14 +10,24 @@ from screener.domain.enums import (
     TradeOutcome,
 )
 from screener.domain.pit import PitLabelSet
+from screener.domain.pit_coverage import (
+    ClassificationSource,
+    PitCoverageInputs,
+    UniverseSource,
+    compute_pit_labels,
+)
 
 __all__ = [
     "AdjustmentMode",
     "BarQuality",
     "CandidateState",
+    "ClassificationSource",
     "CorporateActionType",
     "FetchOutcome",
+    "PitCoverageInputs",
     "PitLabel",
     "PitLabelSet",
     "TradeOutcome",
+    "UniverseSource",
+    "compute_pit_labels",
 ]
