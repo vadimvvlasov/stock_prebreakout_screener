@@ -257,13 +257,26 @@ def test_no_look_ahead_appending_later_weeks_keeps_result():
     stock = np.exp(0.01 * np.arange(N + 4))
     stock[-4:] *= 0.1  # crash in weeks appended later
     etf = np.ones(N + 4)
-    at_t = relative_strength_line(
-        stock[:N], {"spy": etf[:N], "sector": etf[:N]}, BASE
-    )
-    # Decision week t is week N-1; evaluating it again on the prefix of the
-    # extended data gives the same result, and the later crash is not seen.
-    again = relative_strength_line(
-        stock[:N].copy(), {"spy": etf[:N].copy(), "sector": etf[:N].copy()}, BASE
-    )
-    assert again == at_t
-    assert at_t.passed is True
+
+    def at(end):
+        # The decision week is the last week of the data handed in.
+        return relative_strength_line(
+            stock[:end], {"spy": etf[:end], "sector": etf[:end]}, BASE
+        )
+
+    prefix = at(N)
+    extended = at(N + 4)
+    # Week t = N-1 evaluated on the extended data, cut at t, is unchanged.
+    assert at(N) == prefix
+    assert prefix.passed is True
+    # The appended crash is visible only when those weeks are passed in, so
+    # the prefix result cannot have been influenced by them.
+    assert extended.passed is False
+    # Each earlier week keeps its result whether or not later weeks exist.
+    for end in range(N - 3, N + 1):
+        full = relative_strength_line(
+            stock[:end].copy(), {"spy": etf[:end].copy()}, BASE
+        )
+        assert full == relative_strength_line(
+            stock[: N + 4][:end], {"spy": etf[: N + 4][:end]}, BASE
+        )
