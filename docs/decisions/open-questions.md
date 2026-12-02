@@ -21,7 +21,7 @@ open, the column holds `-`.
 
 | id | question | blocks | status | decision record |
 |---|---|---|---|---|
-| Q1 | How are overlapping swing-high clusters grouped, and how is the "at most 1 ATR" condition checked (pairwise, relative to the median, or another way)? | Resistance clustering (#32) | open | - |
+| Q1 | How are overlapping swing-high clusters grouped, and how is the "at most 1 ATR" condition checked (pairwise, relative to the median, or another way)? | Resistance clustering (#32) | decided | [ADR-005](ADR-005-resistance-clustering.md) |
 | Q2 | How is the allowed deviation of swing lows normalized by ATR when computing the share of rising lows and the regression slope? | Rising swing lows check (#34) | open | - |
 | Q3 | What scale or normalization and what numeric tolerance define a "non-negative" slope of the regression of `log(Stock / ETF)`? | Relative strength line features (#36) | open | - |
 | Q4 | How is the distance to the 52-week maximum of relative strength measured (daily or weekly values, closes or extremes)? | Relative strength line features (#36) | open | - |
