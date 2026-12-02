@@ -45,7 +45,9 @@ def _to_float_array(frame: pd.DataFrame) -> np.ndarray:
 
     if frame.size == 0:
         return np.empty(frame.shape, dtype=float)
-    return np.array([[cell(v) for v in row] for row in frame.to_numpy(dtype=object)], dtype=float)
+    return np.array(
+        [[cell(v) for v in row] for row in frame.to_numpy(dtype=object)], dtype=float
+    )
 
 
 def average_dollar_volume(
@@ -90,7 +92,9 @@ def price_liquidity_filter(
     Unknown or invalid input gives False, never NaN.
     """
     avg = average_dollar_volume(close, volume, window)
-    price = pd.DataFrame(_to_float_array(close), index=close.index, columns=close.columns)
+    price = pd.DataFrame(
+        _to_float_array(close), index=close.index, columns=close.columns
+    )
     price_ok = price > min_price  # NaN compares False
     liquid_ok = avg >= min_avg_dollar_volume  # NaN compares False
     return (price_ok & liquid_ok).astype(bool)

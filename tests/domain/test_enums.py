@@ -4,6 +4,7 @@ from screener.domain import (
     AdjustmentMode,
     BarQuality,
     CandidateState,
+    CorporateActionType,
     FetchOutcome,
     PitLabel,
     TradeOutcome,
@@ -14,6 +15,17 @@ EXPECTED_VALUES = [
     (
         BarQuality,
         ["valid", "provisional", "stale", "missing", "revised", "invalid"],
+    ),
+    (
+        CorporateActionType,
+        [
+            "split",
+            "dividend",
+            "cash_merger",
+            "stock_merger",
+            "ticker_change",
+            "delisting",
+        ],
     ),
     (FetchOutcome, ["ok", "failed"]),
     (CandidateState, ["pre_breakout", "breakout_watch", "confirmed_breakout"]),
@@ -69,3 +81,9 @@ def test_pit_label_bad_value_raises_value_error(bad):
 )
 def test_enum_has_no_unknown_member(enum_cls):
     assert "UNKNOWN" not in enum_cls.__members__
+
+
+@pytest.mark.parametrize("bad", ["Split", "SPLIT", "reverse_split", "", None], ids=repr)
+def test_corporate_action_type_bad_value_raises_value_error(bad):
+    with pytest.raises(ValueError):
+        CorporateActionType(bad)

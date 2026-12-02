@@ -205,9 +205,7 @@ def _footer_value(line: str) -> str:
     return value
 
 
-def _split_structure(
-    spec: FileSpec, text: str
-) -> tuple[list[tuple[int, str]], str]:
+def _split_structure(spec: FileSpec, text: str) -> tuple[list[tuple[int, str]], str]:
     lines = _numbered_lines(text)
     if not lines:
         raise NasdaqTraderParseError("input is empty")

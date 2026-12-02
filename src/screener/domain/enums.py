@@ -43,3 +43,12 @@ class PitLabel(StrEnum):
     SURVIVORSHIP_BIASED = "SURVIVORSHIP_BIASED"
     DATA_COVERAGE_INCOMPLETE = "DATA_COVERAGE_INCOMPLETE"
     GICS_HISTORICAL_UNAVAILABLE = "GICS_HISTORICAL_UNAVAILABLE"
+
+
+class CorporateActionType(StrEnum):
+    SPLIT = "split"
+    DIVIDEND = "dividend"
+    CASH_MERGER = "cash_merger"
+    STOCK_MERGER = "stock_merger"
+    TICKER_CHANGE = "ticker_change"
+    DELISTING = "delisting"
