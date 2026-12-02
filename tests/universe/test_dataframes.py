@@ -348,3 +348,22 @@ def test_parse_result_review_rows_match_hand_computed_frame():
     assert frame["raw_line"].tolist() == [" BAD |x|Q|N||0|N|N"]
     assert frame["source_file"].tolist() == ["nasdaqlisted"]
     assert dtypes_of(frame) == REVIEW_DTYPES
+
+
+def test_eligibility_frame_has_symbol_decision_reason_in_input_order():
+    from screener.universe import (
+        EligibilityDecision,
+        EligibilityResult,
+        eligibility_to_frame,
+    )
+
+    frame = eligibility_to_frame(
+        (
+            EligibilityResult("B", EligibilityDecision.EXCLUDE, "warrant"),
+            EligibilityResult("A", EligibilityDecision.INCLUDE, "common"),
+        )
+    )
+    assert list(frame.columns) == ["symbol", "decision", "reason"]
+    assert frame["symbol"].tolist() == ["B", "A"]
+    assert frame["decision"].tolist() == ["exclude", "include"]
+    assert frame["reason"].tolist() == ["warrant", "common"]

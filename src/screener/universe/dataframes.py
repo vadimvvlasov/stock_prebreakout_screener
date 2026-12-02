@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 
+from screener.universe.eligibility import EligibilityResult
 from screener.universe.nasdaq_trader import Listing, ReviewRow
 
 LISTING_DTYPES: Mapping[str, str] = {
@@ -55,3 +56,8 @@ def listings_to_frame(listings: tuple[Listing, ...]) -> pd.DataFrame:
 def review_rows_to_frame(rows: tuple[ReviewRow, ...]) -> pd.DataFrame:
     """One row per review row, in input order, with fixed columns and dtypes."""
     return _to_frame(ReviewRow, rows, REVIEW_ROW_DTYPES)
+
+
+def eligibility_to_frame(results: tuple[EligibilityResult, ...]) -> pd.DataFrame:
+    """One row per eligibility result, in input order."""
+    return _to_frame(EligibilityResult, results, {})
