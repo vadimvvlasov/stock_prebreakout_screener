@@ -8,10 +8,21 @@ existing registrars and ``main`` stay untouched.
 import argparse
 import sys
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 import screener
 from screener.data.snapshot_verify import SnapshotVerifyError, verify
+from screener.universe.nasdaq_trader import NasdaqTraderParseError
+from screener.universe.nasdaq_trader_download import (
+    NasdaqTraderDownloadError,
+    UrllibHttpClient,
+)
+from screener.universe.snapshot_job import (
+    SnapshotJobError,
+    format_diff_counts,
+    run_universe_snapshot,
+)
 
 Handler = Callable[[argparse.Namespace], int]
 Registrar = Callable[["argparse._SubParsersAction[argparse.ArgumentParser]"], None]
@@ -101,7 +112,51 @@ def _register_backtest(subparsers) -> None:
     _register_placeholder_group(subparsers, "backtest", "Run backtests")
 
 
-DATA_REGISTRARS: list[Registrar] = [_register_snapshot_verify]
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _register_universe_snapshot(subparsers) -> None:
+    parser = subparsers.add_parser(
+        "universe-snapshot",
+        help="download, parse, classify and diff the Nasdaq Trader universe",
+    )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data"),
+        help="data directory (default: data); raw files go to "
+        "<data-dir>/raw/nasdaq_trader, parsed output to <data-dir>/universe",
+    )
+    parser.add_argument("--raw-root", type=Path, help="override the raw root")
+    parser.add_argument("--parsed-root", type=Path, help="override the parsed root")
+    parser.set_defaults(handler=_run_universe_snapshot)
+
+
+def _run_universe_snapshot(args: argparse.Namespace) -> int:
+    raw_root = args.raw_root or args.data_dir / "raw" / "nasdaq_trader"
+    parsed_root = args.parsed_root or args.data_dir / "universe"
+    try:
+        result = run_universe_snapshot(
+            UrllibHttpClient(), _utc_now, raw_root, parsed_root
+        )
+    except (NasdaqTraderDownloadError, NasdaqTraderParseError, SnapshotJobError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_FAILED
+    print(f"snapshot {result.name}: {result.parsed_directory}")
+    if result.diff_summary is None:
+        print("no previous snapshot, no diff written")
+    else:
+        print(
+            f"diff vs {result.previous_name}: {format_diff_counts(result.diff_summary)}"
+        )
+    return EXIT_OK
+
+
+DATA_REGISTRARS: list[Registrar] = [
+    _register_snapshot_verify,
+    _register_universe_snapshot,
+]
 
 REGISTRARS: list[Registrar] = [
     _register_version,
