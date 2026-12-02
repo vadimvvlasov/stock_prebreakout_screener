@@ -1,8 +1,67 @@
 - Tasks are GitHub issues, one at a time (issue #N = task N in `docs/tasks.md`; labels `phase-0` to `phase-5`)
-- each task is done in a new session and a separate git branch (branch off main, one task = one branch)
+- One orchestrator run (one session) handles one task, on its own git branch `task-N-<slug>` off `main`
 - Read the issue's Goal and Description, and the shared conventions in `docs/tasks.md`, before starting and before closing
 - Commit regularly
 
 Roles
 
 - PM - grooms a task before anyone implements it, follows docs/team/pm.md
+- Engineer - implements one groomed task, follows docs/team/software-engineer.md
+- QA - checks the result against the acceptance criteria and the shared conventions, follows docs/team/qa-engineer.md
+
+Orchestrator
+
+The main session is the orchestrator. It launches the PM, the engineer
+and QA as subagents. It does not groom, implement or test itself.
+
+Subagents have no memory of this session. Every subagent prompt contains:
+
+- the issue number and the branch name
+- the role file to follow
+- the documents to read: `AGENTS.md`, `docs/tasks.md`, `docs/testing-guidelines.md`,
+  and `docs/design-system.md` if the task touches the UI
+
+State lives in the issue comments, not in the orchestrator's context.
+
+Lifecycle
+
+1. Pick the next issue: the lowest-numbered open issue without the label
+   `blocked`. Issues labelled `follow-up` are picked only when no other
+   open issue is left
+2. PM grooms it. An already well-formed issue gets a comment
+   "grooming: no changes", the step is still run
+3. Create the branch `task-N-<slug>` off `main`
+4. Engineer implements it on that branch
+5. QA verifies the branch head on a fresh clone of it
+6. On FAIL, back to step 4 with the QA comment as input. After 3 FAILs
+   stop and ask the user
+7. On PASS, squash-merge the branch into `main`, then close the issue
+   with a comment. If the branch changed after the QA verdict, run QA again
+   before merging
+8. The run ends. The next task starts in a new session
+
+Blockers
+
+A subagent that cannot continue writes the reason as a comment on the
+issue and the orchestrator labels the issue `blocked`, stops and asks
+the user. Typical cases:
+
+- the task touches an open strategy question (spec section 18) that has
+  no decision record yet
+- the task needs a new dependency (see `AGENTS.md`)
+- an acceptance criterion is wrong, impossible or contradicts another one
+
+Subagents never guess and never ask the user directly.
+
+Follow-ups
+
+Work the PM moves out of scope becomes a new issue labelled `follow-up`.
+Follow-ups never block the current task.
+
+Rules
+
+- Do not skip step 2
+- The engineer does not close the issue
+- QA does not fix the code, only outputs `QA: PASS` or `QA: FAIL`
+- The orchestrator closes the issue only after QA outputs PASS for the
+  commit that is merged
