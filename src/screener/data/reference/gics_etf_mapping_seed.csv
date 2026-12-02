@@ -1,0 +1,12 @@
+gics_level,gics_name,etf_ticker,valid_from,valid_to,source,version
+sector,Communication Services,XLC,2018-06-18,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Consumer Discretionary,XLY,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Consumer Staples,XLP,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Energy,XLE,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Financials,XLF,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Health Care,XLV,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Industrials,XLI,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Information Technology,XLK,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Materials,XLB,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Real Estate,XLRE,2015-10-08,,Select Sector SPDR (State Street) sector fund list,seed-v1
+sector,Utilities,XLU,1998-12-22,,Select Sector SPDR (State Street) sector fund list,seed-v1

@@ -38,6 +38,6 @@ open, the column holds `-`.
 | Q15 | What is the exact exit price for a time exit, and how are dividends accounted for over the 12-week horizon? | Time exit, dividends and costs (#50) | open | - |
 | Q16 | What are the exact rules for splits, mergers, cash payments, delistings and missing quotes? | Corporate action handling in simulation (#51) | open | - |
 | Q17 | Which provider supplies historical point-in-time data for OHLCV, delistings, GICS, ETFs and corporate actions? | Data provider feasibility spike (#7) | open | - |
-| Q18 | Should the GICS-ETF mapping table be historically fixed for each date, or updated according to a predefined reference version? | Classification and GICS-ETF mapping schema (#27) | open | - |
+| Q18 | Should the GICS-ETF mapping table be historically fixed for each date, or updated according to a predefined reference version? | Classification and GICS-ETF mapping schema (#27) | decided | [ADR-003](ADR-003-gics-etf-mapping.md) |
 | Q19 | What are the rules for ADRs, dual-class shares, preferred shares, SPACs, warrants and other borderline instruments within the NYSE / NASDAQ single-stock universe? | Universe eligibility policy (#12) | decided | [ADR-002](ADR-002-universe-eligibility.md) |
 | Q20 | Which backtest metrics, minimum sample size, in-sample / out-of-sample split and walk-forward procedure apply when optimizing weights? | Backtest metrics (#55); walk-forward splitter (#58); OOS holdout guard (#59); Optuna study scaffolding (#60) | open | - |
