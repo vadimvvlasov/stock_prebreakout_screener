@@ -3,7 +3,9 @@ name = "stock-prebreakout-screener"
 version = "0.1.0"
 description = "Weekly pre-breakout stock screener and backtest engine"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "exchange-calendars>=4.13.4",
+]
 
 [project.scripts]
 screener = "screener.cli:main"
