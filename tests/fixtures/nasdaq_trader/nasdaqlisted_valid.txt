@@ -1,0 +1,5 @@
+Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares
+AAPL|Apple Inc. - Common Stock|Q|N||100|N|N
+ZVZZT|NASDAQ TEST STOCK|G|Y|N|100|N|N
+QQQX|Example Growth ETF|S|N|D|100|Y|N
+File Creation Time: 1202202614:30|||||||

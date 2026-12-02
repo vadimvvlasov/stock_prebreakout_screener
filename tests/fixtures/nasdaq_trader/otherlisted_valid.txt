@@ -1,0 +1,7 @@
+ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol
+AA|Alpha Corp. Common Stock|A|AA|N|100|N|AA
+BB|Beta Inc. Common Stock|N|BB|N|100|N|BB
+CC|Gamma Arca ETF|P|CC|Y|100|N|CC
+DD|Delta Bzx Corp|Z|DD|N|100|N|DD
+EE|Epsilon Iex Corp|V|EE|N|100|Y|EE
+File Creation Time: 1202202614:30|||||||
