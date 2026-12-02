@@ -1,0 +1,4 @@
+- Tasks are GitHub issues, one at a time
+- each task is done in a new session and a separate git branch (branch off main, one task = one branch)
+- Read the acceptance criteria before starting and before closing
+- Commit regularly
