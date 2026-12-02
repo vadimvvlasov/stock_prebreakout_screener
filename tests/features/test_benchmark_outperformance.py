@@ -174,23 +174,42 @@ def test_non_1d_input_raises_value_error():
 
 def test_no_look_ahead_appending_sessions_keeps_earlier_result():
     rng = np.random.default_rng(7)
-    stock = 100 + rng.random(400).cumsum()
-    spy = 100 + rng.random(400).cumsum() * 0.5
-    sec = 100 + rng.random(400).cumsum() * 0.4
-    t = 300
-    short = benchmark_outperformance(
-        stock[: t + 1], {"spy": spy[: t + 1], "sector": sec[: t + 1]}
-    )
-    # Same decision session t, evaluated from a prefix: values are those at t.
-    assert short.stock_returns[252] == pytest.approx(stock[t] / stock[t - 252] - 1)
-    assert short.benchmarks["spy"].margins[126] == pytest.approx(
+    n, t = 400, 300
+    stock = 100 + rng.random(n).cumsum()
+    spy = 100 + rng.random(n).cumsum() * 0.5
+    sec = 100 + rng.random(n).cumsum() * 0.4
+
+    def at(end, s, b1, b2):
+        return benchmark_outperformance(
+            s[: end + 1], {"spy": b1[: end + 1], "sector": b2[: end + 1]}
+        )
+
+    baseline = at(t, stock, spy, sec)
+    # Values are those at t, computed independently.
+    assert baseline.stock_returns[252] == pytest.approx(stock[t] / stock[t - 252] - 1)
+    assert baseline.benchmarks["spy"].margins[126] == pytest.approx(
         (stock[t] / stock[t - 126] - 1) - (spy[t] / spy[t - 126] - 1)
     )
-    # Later sessions change only the later-t result, never the earlier one.
-    again = benchmark_outperformance(
-        stock[: t + 1], {"spy": spy[: t + 1], "sector": sec[: t + 1]}
-    )
-    assert again == short
+
+    # Appending sessions moves t: the longer series gives a different result...
+    assert at(n - 1, stock, spy, sec) != baseline
+
+    # ...but a series whose sessions after t are replaced (garbage, NaN, huge
+    # values), then cut back to t, gives exactly the baseline: nothing after t
+    # leaks into the decision at t.
+    for tail in (np.nan, 1e12, -5.0):
+        s2, b2, c2 = stock.copy(), spy.copy(), sec.copy()
+        for arr in (s2, b2, c2):
+            arr[t + 1 :] = tail
+        assert at(t, s2, b2, c2) == baseline
+
+    # Every earlier decision session t' < n-1 is likewise unaffected by the
+    # sessions appended after it.
+    for earlier in (260, 280, t):
+        assert at(earlier, stock, spy, sec) == benchmark_outperformance(
+            stock[: earlier + 1].copy(),
+            {"spy": spy[: earlier + 1].copy(), "sector": sec[: earlier + 1].copy()},
+        )
 
 
 def test_custom_horizons_and_mandatory_set_are_respected():
