@@ -20,6 +20,7 @@ from screener.universe.nasdaq_trader_download import (
     UrllibHttpClient,
     download_nasdaq_trader,
 )
+from screener.universe.snapshot_diff import diff_snapshots, write_diff
 
 __all__ = [
     "EmptyBodyError",
@@ -34,9 +35,11 @@ __all__ = [
     "SnapshotExistsError",
     "UnexpectedStatusError",
     "UrllibHttpClient",
+    "diff_snapshots",
     "download_nasdaq_trader",
     "listings_to_frame",
     "parse_nasdaq_listed",
     "parse_other_listed",
     "review_rows_to_frame",
+    "write_diff",
 ]

@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "exchange-calendars>=4.13.4",
     "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
 ]
 
 [project.scripts]
