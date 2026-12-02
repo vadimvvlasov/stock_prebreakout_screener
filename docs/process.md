@@ -38,7 +38,9 @@ Lifecycle
 7. On PASS, push the branch, open a PR and squash-merge it on GitHub
    (`gh pr merge N --squash --delete-branch`). Never commit to local `main`.
    Then `git checkout main && git pull --ff-only` and check that `main` equals
-   `origin/main`. Close the issue with a comment if the PR did not. If the branch changed after the QA verdict, run QA again
+   `origin/main`. The PR is always created with `Closes #N` as the first line of its body.
+   After the merge check explicitly that the issue is closed (`gh issue view N --json state`) and
+   close it with a comment if it is not. If the branch changed after the QA verdict, run QA again
    before merging
 8. The run ends. The next task starts in a new session
 
