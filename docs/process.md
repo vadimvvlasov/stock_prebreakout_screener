@@ -30,13 +30,15 @@ Lifecycle
    open issue is left
 2. PM grooms it. An already well-formed issue gets a comment
    "grooming: no changes", the step is still run
-3. Create the branch `task-N-<slug>` off `main`
+3. `git fetch`, check `main` equals `origin/main` (`git status -sb` shows no ahead/behind), then create the branch `task-N-<slug>` off `main`. If they differ, stop and ask the user
 4. Engineer implements it on that branch
 5. QA verifies the branch head on a fresh clone of it
 6. On FAIL, back to step 4 with the QA comment as input. After 3 FAILs
    stop and ask the user
-7. On PASS, squash-merge the branch into `main`, then close the issue
-   with a comment. If the branch changed after the QA verdict, run QA again
+7. On PASS, push the branch, open a PR and squash-merge it on GitHub
+   (`gh pr merge N --squash --delete-branch`). Never commit to local `main`.
+   Then `git checkout main && git pull --ff-only` and check that `main` equals
+   `origin/main`. Close the issue with a comment if the PR did not. If the branch changed after the QA verdict, run QA again
    before merging
 8. The run ends. The next task starts in a new session
 
