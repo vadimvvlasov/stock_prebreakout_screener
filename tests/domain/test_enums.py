@@ -1,0 +1,71 @@
+import pytest
+
+from screener.domain import (
+    AdjustmentMode,
+    BarQuality,
+    CandidateState,
+    FetchOutcome,
+    PitLabel,
+    TradeOutcome,
+)
+
+EXPECTED_VALUES = [
+    (AdjustmentMode, ["raw", "split_adjusted", "total_return"]),
+    (
+        BarQuality,
+        ["valid", "provisional", "stale", "missing", "revised", "invalid"],
+    ),
+    (FetchOutcome, ["ok", "failed"]),
+    (CandidateState, ["pre_breakout", "breakout_watch", "confirmed_breakout"]),
+    (TradeOutcome, ["target", "stop", "time_exit"]),
+    (
+        PitLabel,
+        [
+            "PIT_COMPLETE",
+            "PIT_PARTIAL",
+            "SURVIVORSHIP_BIASED",
+            "DATA_COVERAGE_INCOMPLETE",
+            "GICS_HISTORICAL_UNAVAILABLE",
+        ],
+    ),
+]
+
+
+@pytest.mark.parametrize(("enum_cls", "values"), EXPECTED_VALUES)
+def test_enum_values_listed_in_order_match_spec_exactly(enum_cls, values):
+    assert [member.value for member in enum_cls] == values
+
+
+@pytest.mark.parametrize(("enum_cls", "values"), EXPECTED_VALUES)
+def test_enum_is_str_enum(enum_cls, values):
+    import enum
+
+    assert issubclass(enum_cls, enum.StrEnum)
+
+
+@pytest.mark.parametrize(("enum_cls", "values"), EXPECTED_VALUES)
+def test_enum_member_names_are_upper_case(enum_cls, values):
+    assert all(member.name == member.name.upper() for member in enum_cls)
+
+
+def test_bar_quality_lookup_by_value_returns_member():
+    assert BarQuality("stale") is BarQuality.STALE
+
+
+@pytest.mark.parametrize("bad", ["bogus", "Stale", "STALE", "", None], ids=repr)
+def test_bar_quality_bad_value_raises_value_error(bad):
+    with pytest.raises(ValueError):
+        BarQuality(bad)
+
+
+@pytest.mark.parametrize("bad", ["pit_complete", "Pit_Complete", "", None, "X"])
+def test_pit_label_bad_value_raises_value_error(bad):
+    with pytest.raises(ValueError):
+        PitLabel(bad)
+
+
+@pytest.mark.parametrize(
+    "enum_cls", [AdjustmentMode, FetchOutcome, CandidateState, TradeOutcome]
+)
+def test_enum_has_no_unknown_member(enum_cls):
+    assert "UNKNOWN" not in enum_cls.__members__
