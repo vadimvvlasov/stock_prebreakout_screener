@@ -2,3 +2,8 @@
 - each task is done in a new session and a separate git branch (branch off main, one task = one branch)
 - Read the issue's Goal and Description, and the shared conventions in `docs/tasks.md`, before starting and before closing
 - Commit regularly
+
+Roles
+
+- PM - grooms a task before anyone implements it, follows docs/team/pm.md
+- Engineer - implements one groomed task, follows docs/team/software-engineer.md
