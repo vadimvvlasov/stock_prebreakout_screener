@@ -28,7 +28,7 @@ open, the column holds `-`.
 | Q5 | What formula compares the 13-52 week windows, how are equal scores resolved, and how is excessive preference for one window length prevented? | Best-window selection (#42) | open | - |
 | Q6 | At what moment are the resistance and the base window fixed, so that a daily move above the level does not retroactively change the boundaries or a candidate's history? | Base boundary freezing (#43) | open | - |
 | Q7 | How is a single 13-26 week segment chosen as the prior impulse, and how are its swing highs and lows evaluated, when several segments qualify? | Prior impulse detector (#31) | decided | [ADR-004](ADR-004-prior-impulse-window-selection.md) |
-| Q8 | What is the exact formula for the distance to resistance, and what threshold applies, for the proximity-to-resistance signal? | Price position and resistance proximity (#37) | open | - |
+| Q8 | What is the exact formula for the distance to resistance, and what threshold applies, for the proximity-to-resistance signal? | Price position and resistance proximity (#37) | decided | [ADR-009](ADR-009-resistance-proximity.md) |
 | Q9 | How are up and down moves defined mathematically, how is volume on pullbacks measured, and how are gaps and isolated abnormal volumes treated? | Volume behaviour features (#39) | open | - |
 | Q10 | How are the boundaries of the first and last thirds defined, and how is ATR% averaged, for the ATR contraction? | Volatility contraction feature (#38) | open | - |
 | Q11 | How are multiple corrections, overlapping corrections, and swing lows confirmed only two weeks after the actual low handled? | Benchmark correction detection and resilience (#41) | open | - |
