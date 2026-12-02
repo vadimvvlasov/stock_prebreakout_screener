@@ -811,13 +811,13 @@ dependencies = [
     { name = "exchange-calendars" },
     { name = "pandas" },
     { name = "pyarrow" },
+    { name = "yfinance" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
     { name = "ruff" },
-    { name = "yfinance" },
 ]
 
 [package.metadata]
@@ -825,13 +825,13 @@ requires-dist = [
     { name = "exchange-calendars", specifier = ">=4.13.4" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
+    { name = "yfinance", specifier = ">=1.8.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.6" },
-    { name = "yfinance", specifier = ">=1.8.0" },
 ]
 
 [[package]]
