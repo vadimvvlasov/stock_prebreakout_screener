@@ -132,6 +132,28 @@
         "chatSessionId": "sess_c24cc5aa-f08f-4066-8b02-62342b0c3c96",
         "timestamp": 1796323983333
       }
+    ],
+    "10. Implement full screener demonstration notebook (07)  ": [
+      {
+        "executionId": "054c1772-6640-4361-b243-256a8e4b9cbe",
+        "chatSessionId": "sess_4fc174b7-ec0e-4917-b934-36bd89c775e5",
+        "timestamp": 1796325666653
+      },
+      {
+        "executionId": "dc9b4ace-5c34-4e3b-aaab-9e55206f2a34",
+        "chatSessionId": "sess_4fc174b7-ec0e-4917-b934-36bd89c775e5",
+        "timestamp": 1796326097197
+      },
+      {
+        "executionId": "04d563c7-b112-465d-aa42-cbacf96da677",
+        "chatSessionId": "sess_4fc174b7-ec0e-4917-b934-36bd89c775e5",
+        "timestamp": 1796326255625
+      },
+      {
+        "executionId": "04d563c7-b112-465d-aa42-cbacf96da677",
+        "chatSessionId": "sess_4fc174b7-ec0e-4917-b934-36bd89c775e5",
+        "timestamp": 1796327184101
+      }
     ]
   }
 }

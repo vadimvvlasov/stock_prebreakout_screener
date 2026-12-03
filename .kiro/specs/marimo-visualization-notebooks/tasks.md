@@ -36,7 +36,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 9. Implement RS line analysis notebook (06)  
   Create `notebooks/06_rs_line_analysis.py`. Widgets: `mo.ui.text()` for ticker, `mo.ui.dropdown()` for benchmark (at least SPY). Import from `src/screener/features/relative_strength_line`. Display two-panel chart: ticker price (top), RS line with 10-week MA (bottom). Show metrics: RS slope (degrees), distance from 52-week high (%), pass/fail for RS filter criteria. Handle missing benchmark data.
 
-- [ ] 10. Implement full screener demonstration notebook (07)  
+- [x] 10. Implement full screener demonstration notebook (07)  
   Create `notebooks/07_full_screener_demo.py`. Widget: `mo.ui.text()` for ticker. Import from `src/screener/filters/` and `src/screener/features/score`. Evaluate all five filters (price/liquidity, prior impulse, rising lows, benchmark outperformance, RS line). Display: (1) filter results table (Filter Name, Pass/Fail, Reason), (2) score breakdown table (Feature Group, Points, Max Points, Total out of 100), (3) annotated weekly chart with base window (shaded), resistance level (horizontal line), swing lows (green points), RS indicator. When filter fails, show which criterion failed.
 
 - [ ] 11. Implement multi-stock comparison notebook (08)  
