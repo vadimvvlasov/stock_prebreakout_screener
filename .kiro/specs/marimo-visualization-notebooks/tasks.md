@@ -33,7 +33,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 8. Implement prior impulse analysis notebook (05)  
   Create `notebooks/05_prior_impulse_analysis.py`. Widget: `mo.ui.text()` for ticker. Import from `src/screener/features/prior_impulse`. When no base detected, show message "No base detected for prior impulse analysis". When base exists, display chart with 13-26 week prior impulse window (orange shaded region), percentage gain metric, pass/fail status (pass = ≥30% gain).
 
-- [-] 9. Implement RS line analysis notebook (06)  
+- [x] 9. Implement RS line analysis notebook (06)  
   Create `notebooks/06_rs_line_analysis.py`. Widgets: `mo.ui.text()` for ticker, `mo.ui.dropdown()` for benchmark (at least SPY). Import from `src/screener/features/relative_strength_line`. Display two-panel chart: ticker price (top), RS line with 10-week MA (bottom). Show metrics: RS slope (degrees), distance from 52-week high (%), pass/fail for RS filter criteria. Handle missing benchmark data.
 
 - [ ] 10. Implement full screener demonstration notebook (07)  
