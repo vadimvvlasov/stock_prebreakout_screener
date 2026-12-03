@@ -72,6 +72,18 @@
         "chatSessionId": "sess_ce5e688d-c1bc-470b-8516-a4c2a458a586",
         "timestamp": 1796311223148
       }
+    ],
+    "5. Implement swing points demonstration notebook (02)  ": [
+      {
+        "executionId": "b89dc426-f378-41ff-871f-670412597754",
+        "chatSessionId": "sess_ba1f39db-7463-4955-a17e-9120fef5d78d",
+        "timestamp": 1796318245240
+      },
+      {
+        "executionId": "b89dc426-f378-41ff-871f-670412597754",
+        "chatSessionId": "sess_ba1f39db-7463-4955-a17e-9120fef5d78d",
+        "timestamp": 1796318577861
+      }
     ]
   }
 }
