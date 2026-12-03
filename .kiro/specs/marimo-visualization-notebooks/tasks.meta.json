@@ -60,6 +60,18 @@
         "chatSessionId": "sess_199f046f-3d4e-4beb-8b00-b6592e85dcce",
         "timestamp": 1796308943324
       }
+    ],
+    "4. Implement data quality explorer notebook (01)  ": [
+      {
+        "executionId": "cd8bf3ce-336a-4a38-9662-5debb13175eb",
+        "chatSessionId": "sess_ce5e688d-c1bc-470b-8516-a4c2a458a586",
+        "timestamp": 1796309792811
+      },
+      {
+        "executionId": "cd8bf3ce-336a-4a38-9662-5debb13175eb",
+        "chatSessionId": "sess_ce5e688d-c1bc-470b-8516-a4c2a458a586",
+        "timestamp": 1796311223148
+      }
     ]
   }
 }

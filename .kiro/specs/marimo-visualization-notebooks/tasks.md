@@ -18,10 +18,10 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 3. Update README with visualization notebooks documentation  
   Add "Visualization Notebooks" section to `README.md` after project overview with: installation (`uv sync`), execution command (`uv run marimo edit notebooks/<name>.py`), list of all 8 notebooks with one-line descriptions, note about synthetic data fallback.
 
-- [ ] 4. Implement data quality explorer notebook (01)  
+- [x] 4. Implement data quality explorer notebook (01)  
   Create `notebooks/01_data_quality_explorer.py` as marimo notebook. Cells: (1) imports and setup, (2) `mo.ui.text()` for ticker input, (3) data loading with `helpers.load_ticker_data()`, (4) coverage metrics (first/last date, session counts), (5) bar quality status table (valid, provisional, stale, missing, revised, invalid counts), (6) corporate action timeline (splits, dividends). Import from `src/screener/data/quality.py` if available. Display `mo.callout("Using synthetic data", kind="warn")` when `df.attrs['synthetic']` is True. Test: file exists, is valid Python, imports marimo and helpers.
 
-- [ ] 5. Implement swing points demonstration notebook (02)  
+- [~] 5. Implement swing points demonstration notebook (02)  
   Create `notebooks/02_swing_points_demo.py`. Widgets: `mo.ui.text()` for ticker, `mo.ui.slider()` for lookback (1-10, default 5). Import `detect_swing_highs()` and `detect_swing_lows()` from `src/screener/features/swing_points`. Display weekly candlestick chart with swing highs (red scatter points) and swing lows (green scatter points), each annotated with confirmation bar number. Handle insufficient data with `mo.callout(..., kind="warn")`. Use matplotlib.
 
 - [ ] 6. Implement resistance clustering visualization notebook (03)  
