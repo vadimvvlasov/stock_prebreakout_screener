@@ -96,6 +96,18 @@
         "chatSessionId": "sess_4ad333eb-9c36-4cf1-9b02-3ce2f3761eeb",
         "timestamp": 1796319481029
       }
+    ],
+    "7. Implement base detection visualization notebook (04)  ": [
+      {
+        "executionId": "5a4b9279-2b8e-4255-9a1e-a2e9ba167d09",
+        "chatSessionId": "sess_6384bacb-23ab-4579-8f8a-c6c738dcde6a",
+        "timestamp": 1796321102716
+      },
+      {
+        "executionId": "e3281c97-cfdd-40bb-8d90-d3dbbd2eff7a",
+        "chatSessionId": "sess_6384bacb-23ab-4579-8f8a-c6c738dcde6a",
+        "timestamp": 1796321432192
+      }
     ]
   }
 }

@@ -27,7 +27,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 6. Implement resistance clustering visualization notebook (03)  
   Create `notebooks/03_resistance_clustering.py`. Widgets: `mo.ui.text()` for ticker, `mo.ui.slider()` for ATR multiplier (0.5-3.0, default 1.0). Import from `src/screener/features/atr` and `src/screener/features/resistance`. Display price chart with swing highs marked and clustered resistance zones as yellow horizontal bands (`ax.axhspan()`). Show ATR value and cluster membership (which swing highs belong to which cluster). Handle no swing highs case.
 
-- [ ] 7. Implement base detection visualization notebook (04)  
+- [x] 7. Implement base detection visualization notebook (04)  
   Create `notebooks/04_base_detection.py`. Widget: `mo.ui.text()` for ticker. Import from `src/screener/features/base_windows` and `src/screener/features/trend_ma`. Display weekly chart with candidate base windows (13-52 weeks) as blue shaded regions, depth percentage for each, selected base highlighted (different color), 30-week MA as gray dashed line. Handle no valid base windows case.
 
 - [ ] 8. Implement prior impulse analysis notebook (05)  
