@@ -6,5 +6,6 @@ __pycache__/
 *.egg-info/
 dist/
 
-# Marimo notebooks contain interactive exploration and are not committed
-notebooks/
+# Marimo runtime artifacts
+notebooks/.marimo_cache/
+notebooks/**/*.pyc

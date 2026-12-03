@@ -12,6 +12,42 @@
         "chatSessionId": "sess_51f85156-b97b-49f8-b75e-e859a008b0a4",
         "timestamp": 1796305279868
       }
+    ],
+    "2.1. Create core helper functions  ": [
+      {
+        "executionId": "f7755a66-9f37-4ac0-afcd-15cf137cd052",
+        "chatSessionId": "sess_e632c0ac-5ffe-41c1-84f9-5f820f78e390",
+        "timestamp": 1796305621691
+      },
+      {
+        "executionId": "f7755a66-9f37-4ac0-afcd-15cf137cd052",
+        "chatSessionId": "sess_e632c0ac-5ffe-41c1-84f9-5f820f78e390",
+        "timestamp": 1796306621957
+      }
+    ],
+    "2.2. Create demo data download infrastructure  ": [
+      {
+        "executionId": "f7755a66-9f37-4ac0-afcd-15cf137cd052",
+        "chatSessionId": "sess_e632c0ac-5ffe-41c1-84f9-5f820f78e390",
+        "timestamp": 1796306625440
+      },
+      {
+        "executionId": "9fa524e3-08bc-4fcd-ac31-ed552e357b30",
+        "chatSessionId": "sess_e632c0ac-5ffe-41c1-84f9-5f820f78e390",
+        "timestamp": 1796307481012
+      },
+      {
+        "executionId": "9fa524e3-08bc-4fcd-ac31-ed552e357b30",
+        "chatSessionId": "sess_e632c0ac-5ffe-41c1-84f9-5f820f78e390",
+        "timestamp": 1796307775756
+      }
+    ],
+    "2. Build notebook helper module with data loading utilities and demo data infrastructure": [
+      {
+        "executionId": "9fa524e3-08bc-4fcd-ac31-ed552e357b30",
+        "chatSessionId": "sess_e632c0ac-5ffe-41c1-84f9-5f820f78e390",
+        "timestamp": 1796307775856
+      }
     ]
   }
 }

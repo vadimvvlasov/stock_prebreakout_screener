@@ -9,10 +9,10 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 1. Create notebooks directory structure and configuration  
   Create `notebooks/` directory. Add `notebooks/` to `.gitignore` with explanatory comment. Add marimo, matplotlib, plotly to `[dependency-groups]` dev section of `pyproject.toml` (NOT in `[project]` dependencies). Run `uv sync`. Verify `uv run marimo --version` succeeds.
 
-- [ ] 2. Build notebook helper module with data loading utilities and demo data infrastructure
-  - [ ] 2.1. Create core helper functions  
+- [x] 2. Build notebook helper module with data loading utilities and demo data infrastructure
+  - [x] 2.1. Create core helper functions  
     Create `notebooks/helpers.py` with three functions: `load_ticker_data(ticker, start_date, end_date)` (loads from `data/<ticker>.parquet` or falls back to synthetic with `attrs['synthetic']=True`, deterministic seed `hash(ticker) % (2**32)`), `validate_ticker(ticker)` (returns `None` for valid, error message for empty/invalid), `add_synthetic_watermark(fig)` (adds "SYNTHETIC DATA" text to matplotlib figure). Import `tests.support.synthetic_ohlcv` for synthetic generation. Write unit tests in `tests/notebooks/test_helpers.py` covering real data, synthetic fallback, deterministic seed, validation edge cases, watermark rendering. Aim for 90%+ coverage.
-  - [ ] 2.2. Create demo data download infrastructure  
+  - [x] 2.2. Create demo data download infrastructure  
     Create `notebooks/demo_data.py` with `DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]` and `BENCHMARK_TICKERS = ["SPY", "XLK"]`. Implement `download_demo_data(output_dir="data/", years=3, show_progress=True)` that checks if parquet files exist for demo tickers, fetches missing data using existing `src/screener/data/yfinance_adapter`, shows progress (ticker name and status), logs errors for failed tickers but continues, returns list of successfully downloaded tickers. Add `load_demo_tickers()` helper that calls `load_ticker_data()` for each demo ticker with synthetic fallback. Update `helpers.py` to use demo tickers as default selections in widgets. Write tests covering: existing data skip, download success, download failure handling, progress display.
 
 - [ ] 3. Update README with visualization notebooks documentation  
