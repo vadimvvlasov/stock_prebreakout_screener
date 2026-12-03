@@ -24,7 +24,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 5. Implement swing points demonstration notebook (02)  
   Create `notebooks/02_swing_points_demo.py`. Widgets: `mo.ui.text()` for ticker, `mo.ui.slider()` for lookback (1-10, default 5). Import `detect_swing_highs()` and `detect_swing_lows()` from `src/screener/features/swing_points`. Display weekly candlestick chart with swing highs (red scatter points) and swing lows (green scatter points), each annotated with confirmation bar number. Handle insufficient data with `mo.callout(..., kind="warn")`. Use matplotlib.
 
-- [ ] 6. Implement resistance clustering visualization notebook (03)  
+- [x] 6. Implement resistance clustering visualization notebook (03)  
   Create `notebooks/03_resistance_clustering.py`. Widgets: `mo.ui.text()` for ticker, `mo.ui.slider()` for ATR multiplier (0.5-3.0, default 1.0). Import from `src/screener/features/atr` and `src/screener/features/resistance`. Display price chart with swing highs marked and clustered resistance zones as yellow horizontal bands (`ax.axhspan()`). Show ATR value and cluster membership (which swing highs belong to which cluster). Handle no swing highs case.
 
 - [ ] 7. Implement base detection visualization notebook (04)  
