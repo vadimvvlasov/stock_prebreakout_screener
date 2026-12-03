@@ -142,7 +142,7 @@ def _(date, load_ticker_data, ticker, timedelta, validation_error):
     else:
         # Load data for the last 3 years
         end_date = date.today()
-        start_date = end_date - timedelta(days=3 * 365)
+        start_date = end_date - timedelta(days=10 * 365)
 
         df = load_ticker_data(
             ticker=ticker,

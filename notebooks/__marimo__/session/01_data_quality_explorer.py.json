@@ -21,27 +21,13 @@
     {
       "id": "MJUe",
       "code_hash": "88346bbeaf3b89b860d8b016ec5c7b88",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
       "id": "vblA",
       "code_hash": "ca4c5c54f9c84d529ee00e2e282e8f71",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><strong>Select Ticker:</strong> <marimo-ui-element object-id='vblA-0' random-id='cb7bc3ce-dcc7-fe2c-91e3-c6dfd391d3f1'><marimo-text data-initial-value='&quot;NVDA&quot;' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eTicker Symbol&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-placeholder='&quot;e.g., NVDA, AAPL, MSFT, TSLA, GOOGL&quot;' data-kind='&quot;text&quot;' data-full-width='false' data-disabled='false' data-debounce='true'></marimo-text></marimo-ui-element></span></span>"
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
@@ -72,7 +58,7 @@
     },
     {
       "id": "PKri",
-      "code_hash": "fd87b2c82a9050c1648afc042f54fbd6",
+      "code_hash": "6ce843ad4577eb9ab82a89bbe8c4cd3c",
       "outputs": [
         {
           "type": "data",
@@ -116,7 +102,7 @@
         {
           "type": "data",
           "data": {
-            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"coverage-metrics\\\">Coverage Metrics</h2></span>\", \"text/html:<marimo-ui-element object-id='BYtC-0' random-id='b17fea30-cab2-7dff-c8c6-be8a07d2cd2b'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Metric&#92;&quot;:&#92;&quot;First Date&#92;&quot;,&#92;&quot;Value&#92;&quot;:&#92;&quot;2023-12-04&#92;&quot;},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Last Date&#92;&quot;,&#92;&quot;Value&#92;&quot;:&#92;&quot;2026-12-02&#92;&quot;},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Expected Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:755},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Present Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:752},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Missing Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:3}&#93;&quot;' data-total-rows='5' data-total-columns='2' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Metric&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Value&quot;,&#91;&quot;string&quot;,&quot;object&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
+            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"coverage-metrics\\\">Coverage Metrics</h2></span>\", \"text/html:<marimo-ui-element object-id='BYtC-0' random-id='204d4d68-44e9-2e62-4f52-b625f06080e0'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Metric&#92;&quot;:&#92;&quot;First Date&#92;&quot;,&#92;&quot;Value&#92;&quot;:&#92;&quot;2016-12-05&#92;&quot;},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Last Date&#92;&quot;,&#92;&quot;Value&#92;&quot;:&#92;&quot;2026-12-03&#92;&quot;},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Expected Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:2520},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Present Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:2513},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Missing Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:7}&#93;&quot;' data-total-rows='5' data-total-columns='2' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Metric&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Value&quot;,&#91;&quot;string&quot;,&quot;object&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
           }
         }
       ],
@@ -142,7 +128,7 @@
         {
           "type": "data",
           "data": {
-            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"bar-quality-status\\\">Bar Quality Status</h2></span>\", \"text/html:<marimo-ui-element object-id='Kclp-0' random-id='a9c2d6c6-6b8d-2ec5-1355-aed1f604423e'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Status&#92;&quot;:&#92;&quot;Valid&#92;&quot;,&#92;&quot;Count&#92;&quot;:752},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Provisional&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Stale&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Missing&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Revised&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Invalid&#92;&quot;,&#92;&quot;Count&#92;&quot;:0}&#93;&quot;' data-total-rows='6' data-total-columns='2' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Status&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Count&quot;,&#91;&quot;integer&quot;,&quot;int64&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
+            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"bar-quality-status\\\">Bar Quality Status</h2></span>\", \"text/html:<marimo-ui-element object-id='Kclp-0' random-id='5a199742-a679-c349-6c25-b340f2ce0a5e'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Status&#92;&quot;:&#92;&quot;Valid&#92;&quot;,&#92;&quot;Count&#92;&quot;:2513},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Provisional&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Stale&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Missing&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Revised&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Invalid&#92;&quot;,&#92;&quot;Count&#92;&quot;:0}&#93;&quot;' data-total-rows='6' data-total-columns='2' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Status&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Count&quot;,&#91;&quot;integer&quot;,&quot;int64&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
           }
         }
       ],
@@ -168,7 +154,7 @@
         {
           "type": "data",
           "data": {
-            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"corporate-actions\\\">Corporate Actions</h2></span>\", \"text/html:<marimo-ui-element object-id='Hstk-0' random-id='091eeca2-daee-52ae-3654-83d251a557b4'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Index0&#92;&quot;:12,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-12-02&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.25},{&#92;&quot;Index0&#92;&quot;:11,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-09-10&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.25},{&#92;&quot;Index0&#92;&quot;:10,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-06-04&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.25},{&#92;&quot;Index0&#92;&quot;:9,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-03-11&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:8,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-12-04&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:7,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-09-11&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:6,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-06-11&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:5,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-03-12&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:4,&#92;&quot;Date&#92;&quot;:&#92;&quot;2024-12-05&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:3,&#92;&quot;Date&#92;&quot;:&#92;&quot;2024-09-12&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01}&#93;&quot;' data-total-rows='14' data-total-columns='3' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='true' data-page-size='10' data-field-types='&#91;&#91;&quot;Date&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Type&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Value&quot;,&#91;&quot;number&quot;,&quot;float64&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='true' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#91;&quot;Index0&quot;,&#91;&quot;integer&quot;,&quot;int64&quot;&#93;&#93;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
+            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"corporate-actions\\\">Corporate Actions</h2></span>\", \"text/html:<marimo-ui-element object-id='Hstk-0' random-id='cc84f37f-7980-0ff6-07f5-55b8d69cda00'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Index0&#92;&quot;:12,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-12-02&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.25},{&#92;&quot;Index0&#92;&quot;:11,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-09-10&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.25},{&#92;&quot;Index0&#92;&quot;:10,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-06-04&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.25},{&#92;&quot;Index0&#92;&quot;:9,&#92;&quot;Date&#92;&quot;:&#92;&quot;2026-03-11&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:8,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-12-04&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:7,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-09-11&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:6,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-06-11&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:5,&#92;&quot;Date&#92;&quot;:&#92;&quot;2025-03-12&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:4,&#92;&quot;Date&#92;&quot;:&#92;&quot;2024-12-05&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01},{&#92;&quot;Index0&#92;&quot;:3,&#92;&quot;Date&#92;&quot;:&#92;&quot;2024-09-12&#92;&quot;,&#92;&quot;Type&#92;&quot;:&#92;&quot;dividend&#92;&quot;,&#92;&quot;Value&#92;&quot;:0.01}&#93;&quot;' data-total-rows='14' data-total-columns='3' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='true' data-page-size='10' data-field-types='&#91;&#91;&quot;Date&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Type&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Value&quot;,&#91;&quot;number&quot;,&quot;float64&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='true' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#91;&quot;Index0&quot;,&#91;&quot;integer&quot;,&quot;int64&quot;&#93;&#93;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
           }
         }
       ],
@@ -176,7 +162,7 @@
     },
     {
       "id": "nWHF",
-      "code_hash": "8513fd58738c5bf0422b9cd22cc00004",
+      "code_hash": "59a0fce4d4e0b8bca9c45129e1ab6ce6",
       "outputs": [
         {
           "type": "data",
@@ -185,14 +171,7 @@
           }
         }
       ],
-      "console": [
-        {
-          "type": "stream",
-          "name": "stdout",
-          "text": "Go\n",
-          "mimetype": "text/plain"
-        }
-      ]
+      "console": []
     }
   ]
 }

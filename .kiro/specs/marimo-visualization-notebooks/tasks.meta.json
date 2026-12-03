@@ -108,6 +108,25 @@
         "chatSessionId": "sess_6384bacb-23ab-4579-8f8a-c6c738dcde6a",
         "timestamp": 1796321432192
       }
+    ],
+    "8. Implement prior impulse analysis notebook (05)  ": [
+      {
+        "executionId": "885f3161-ff00-43d0-98fb-32af04eacc7e",
+        "chatSessionId": "sess_682b537f-e090-4792-811f-602414bad5e2",
+        "timestamp": 1796321814819
+      },
+      {
+        "executionId": "885f3161-ff00-43d0-98fb-32af04eacc7e",
+        "chatSessionId": "sess_682b537f-e090-4792-811f-602414bad5e2",
+        "timestamp": 1796322067163
+      }
+    ],
+    "9. Implement RS line analysis notebook (06)  ": [
+      {
+        "executionId": "2ffff633-6ddf-483a-9872-c68d24a3f148",
+        "chatSessionId": "sess_c24cc5aa-f08f-4066-8b02-62342b0c3c96",
+        "timestamp": 1796323690089
+      }
     ]
   }
 }
