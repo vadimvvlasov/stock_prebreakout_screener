@@ -15,7 +15,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
   - [x] 2.2. Create demo data download infrastructure  
     Create `notebooks/demo_data.py` with `DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]` and `BENCHMARK_TICKERS = ["SPY", "XLK"]`. Implement `download_demo_data(output_dir="data/", years=3, show_progress=True)` that checks if parquet files exist for demo tickers, fetches missing data using existing `src/screener/data/yfinance_adapter`, shows progress (ticker name and status), logs errors for failed tickers but continues, returns list of successfully downloaded tickers. Add `load_demo_tickers()` helper that calls `load_ticker_data()` for each demo ticker with synthetic fallback. Update `helpers.py` to use demo tickers as default selections in widgets. Write tests covering: existing data skip, download success, download failure handling, progress display.
 
-- [ ] 3. Update README with visualization notebooks documentation  
+- [x] 3. Update README with visualization notebooks documentation  
   Add "Visualization Notebooks" section to `README.md` after project overview with: installation (`uv sync`), execution command (`uv run marimo edit notebooks/<name>.py`), list of all 8 notebooks with one-line descriptions, note about synthetic data fallback.
 
 - [ ] 4. Implement data quality explorer notebook (01)  

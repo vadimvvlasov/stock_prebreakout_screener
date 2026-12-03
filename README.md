@@ -10,3 +10,27 @@ uv sync               # install dependencies
 uv run pytest         # run tests
 uv run ruff check     # lint
 ```
+
+## Visualization Notebooks
+
+Interactive [marimo](https://marimo.io) notebooks for exploring screener features:
+
+```bash
+# Install dev dependencies (includes marimo)
+uv sync
+
+# Open a notebook
+uv run marimo edit notebooks/<name>.py
+```
+
+**Available notebooks:**
+1. `01_data_quality_explorer.py` - Data quality metrics and coverage
+2. `02_swing_points_demo.py` - Swing high/low detection visualization
+3. `03_resistance_clustering.py` - Resistance zone clustering
+4. `04_base_detection.py` - Base window identification
+5. `05_prior_impulse_analysis.py` - Prior impulse calculation
+6. `06_rs_line_analysis.py` - Relative strength line analysis
+7. `07_full_screener_demo.py` - Complete screener pipeline
+8. `08_multi_stock_comparison.py` - Multi-ticker comparison
+
+**Note**: Notebooks use synthetic data when real data is unavailable.
