@@ -22,6 +22,9 @@ module-name = "screener"
 
 [dependency-groups]
 dev = [
+    "marimo>=0.9.0",
+    "matplotlib>=3.9.0",
+    "plotly>=5.24.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

@@ -6,7 +6,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 
 ## Tasks
 
-- [~] 1. Create notebooks directory structure and configuration  
+- [x] 1. Create notebooks directory structure and configuration  
   Create `notebooks/` directory. Add `notebooks/` to `.gitignore` with explanatory comment. Add marimo, matplotlib, plotly to `[dependency-groups]` dev section of `pyproject.toml` (NOT in `[project]` dependencies). Run `uv sync`. Verify `uv run marimo --version` succeeds.
 
 - [ ] 2. Build notebook helper module with data loading utilities and demo data infrastructure
