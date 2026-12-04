@@ -2,23 +2,20 @@
 """Utility to download any ticker data for use in notebooks.
 
 Usage:
-    python scripts/download_ticker.py BTC-USD
-    python scripts/download_ticker.py NVDA TSLA AAPL
+    uv run python scripts/download_ticker.py BTC-USD
+    uv run python scripts/download_ticker.py NVDA TSLA AAPL
 """
 
 import sys
-from pathlib import Path
 from datetime import UTC, datetime
+from pathlib import Path
+
 import pandas as pd
 
-# Add project root to path
-project_root = Path(__file__).parent.parent
-sys.path.insert(0, str(project_root))
-
-from src.screener.data.yfinance_adapter import (
-    fetch_yfinance_history,
+from screener.data.yfinance_adapter import (
     EmptyResultError,
     RateLimitError,
+    fetch_yfinance_history,
 )
 
 
@@ -70,10 +67,10 @@ def download_ticker(ticker: str, output_dir: Path = Path("data")) -> bool:
 def main():
     """Main entry point."""
     if len(sys.argv) < 2:
-        print("Usage: python scripts/download_ticker.py TICKER [TICKER ...]")
+        print("Usage: uv run python scripts/download_ticker.py TICKER [TICKER ...]")
         print("\nExamples:")
-        print("  python scripts/download_ticker.py BTC-USD")
-        print("  python scripts/download_ticker.py NVDA TSLA AAPL")
+        print("  uv run python scripts/download_ticker.py BTC-USD")
+        print("  uv run python scripts/download_ticker.py NVDA TSLA AAPL")
         sys.exit(1)
     
     tickers = sys.argv[1:]

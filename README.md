@@ -33,4 +33,8 @@ uv run marimo edit notebooks/<name>.py
 7. `07_full_screener_demo.py` - Complete screener pipeline
 8. `08_multi_stock_comparison.py` - Multi-ticker comparison
 
-**Note**: Notebooks use synthetic data when real data is unavailable.
+**Data**: Open `01_data_quality_explorer.py` first. On first run it downloads real
+daily bars (yfinance) for the demo tickers and SPY/XLK into `data/`; the
+"Refresh real data" button re-downloads them. The other notebooks read that
+cache and fall back to clearly marked synthetic data for any missing ticker.
+Set `SCREENER_NOTEBOOKS_OFFLINE=1` to forbid downloads (tests do this).

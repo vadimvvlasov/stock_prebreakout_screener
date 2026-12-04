@@ -43,6 +43,7 @@ def _():
     import pandas as pd
 
     # Import helper functions
+    from _support.demo_data import ensure_demo_data
     from _support.helpers import (
         DEFAULT_DEMO_TICKER,
         get_demo_ticker_suggestions,
@@ -80,6 +81,7 @@ def _():
         corporate_actions_available,
         date,
         empty_status_counts,
+        ensure_demo_data,
         get_demo_ticker_suggestions,
         load_ticker_data,
         mo,
@@ -89,6 +91,47 @@ def _():
         timedelta,
         validate_ticker,
     )
+
+
+@app.cell
+def _(mo):
+    """Button that re-downloads the real-data cache."""
+    refresh_button = mo.ui.run_button(label="Refresh real data")
+    refresh_button  # noqa: B018
+    return (refresh_button,)
+
+
+@app.cell
+def _(ensure_demo_data, mo, refresh_button):
+    """Download real data on first run, and again when refresh is pressed."""
+    with mo.status.spinner(title="Fetching real market data (yfinance)..."):
+        data_status = ensure_demo_data(refresh=refresh_button.value)
+
+    if data_status.offline:
+        _msg = mo.callout(
+            "Offline mode: no download attempted. Tickers without a local file "
+            "use synthetic data.",
+            kind="warn",
+        )
+    elif data_status.failed:
+        _msg = mo.callout(
+            "Could not download: "
+            + ", ".join(data_status.failed)
+            + ". These tickers use synthetic data until a refresh succeeds.",
+            kind="warn",
+        )
+    elif data_status.fetched:
+        _msg = mo.callout(
+            "Downloaded real data for: " + ", ".join(data_status.fetched),
+            kind="success",
+        )
+    else:
+        _msg = mo.callout(
+            "Real data is cached locally. Press the button to refresh it.",
+            kind="info",
+        )
+    _msg  # noqa: B018
+    return (data_status,)
 
 
 @app.cell
@@ -122,8 +165,10 @@ def _(mo, validation_error):
 
 
 @app.cell
-def _(date, load_ticker_data, ticker, timedelta, validation_error):
+def _(data_status, date, load_ticker_data, ticker, timedelta, validation_error):
     """Load ticker data with synthetic fallback."""
+    # data_status makes this cell re-run after a download or refresh.
+    _ = data_status
     if validation_error:
         df = None
         is_synthetic = False

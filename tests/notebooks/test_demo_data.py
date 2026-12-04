@@ -547,3 +547,70 @@ class TestGetBenchmarkTickerList:
         # Modifying one should not affect the other
         result1.append("QQQ")
         assert len(result2) == 2
+
+
+class TestEnsureDemoData:
+    """Tests for first-run download and refresh."""
+
+    FETCH = "screener.data.yfinance_adapter.fetch_yfinance_history"
+
+    @staticmethod
+    def _fake_fetch(tmp_path: Path, fail: set[str] | None = None):
+        def fetch(ticker, clock, root):
+            if fail and ticker in fail:
+                from screener.data.yfinance_adapter import EmptyResultError
+
+                raise EmptyResultError(ticker)
+            raw = tmp_path / f"raw_{ticker}.parquet"
+            pd.DataFrame(
+                {c: [1.0] for c in ("Open", "High", "Low", "Close", "Volume")}
+            ).to_parquet(raw)
+            return raw
+
+        return fetch
+
+    def test_downloads_only_missing_tickers(self, tmp_path: Path, monkeypatch):
+        from _support.demo_data import DEFAULT_TICKERS, ensure_demo_data
+
+        monkeypatch.delenv("SCREENER_NOTEBOOKS_OFFLINE", raising=False)
+        pd.DataFrame({"Close": [1.0]}).to_parquet(tmp_path / "NVDA.parquet")
+        with patch(self.FETCH, side_effect=self._fake_fetch(tmp_path)) as fetch:
+            status = ensure_demo_data(tmp_path)
+        assert "NVDA" not in status.fetched
+        assert fetch.call_count == len(DEFAULT_TICKERS) - 1
+        assert set(status.present) == set(DEFAULT_TICKERS)
+        assert status.failed == ()
+
+    def test_refresh_redownloads_everything(self, tmp_path: Path, monkeypatch):
+        from _support.demo_data import DEFAULT_TICKERS, ensure_demo_data
+
+        monkeypatch.delenv("SCREENER_NOTEBOOKS_OFFLINE", raising=False)
+        pd.DataFrame({"Close": [1.0]}).to_parquet(tmp_path / "NVDA.parquet")
+        with patch(self.FETCH, side_effect=self._fake_fetch(tmp_path)) as fetch:
+            status = ensure_demo_data(tmp_path, refresh=True)
+        assert fetch.call_count == len(DEFAULT_TICKERS)
+        assert "NVDA" in status.fetched
+        assert "Open" in pd.read_parquet(tmp_path / "NVDA.parquet").columns
+
+    def test_failed_refresh_keeps_existing_file(self, tmp_path: Path, monkeypatch):
+        from _support.demo_data import ensure_demo_data
+
+        monkeypatch.delenv("SCREENER_NOTEBOOKS_OFFLINE", raising=False)
+        old = pd.DataFrame({"Close": [42.0]})
+        old.to_parquet(tmp_path / "NVDA.parquet")
+        fetch = self._fake_fetch(tmp_path, fail={"NVDA"})
+        with patch(self.FETCH, side_effect=fetch):
+            status = ensure_demo_data(tmp_path, refresh=True)
+        assert "NVDA" in status.failed
+        assert "NVDA" in status.present
+        assert pd.read_parquet(tmp_path / "NVDA.parquet")["Close"].iloc[0] == 42.0
+
+    def test_offline_never_touches_network(self, tmp_path: Path, monkeypatch):
+        from _support.demo_data import ensure_demo_data
+
+        monkeypatch.setenv("SCREENER_NOTEBOOKS_OFFLINE", "1")
+        with patch(self.FETCH) as fetch:
+            status = ensure_demo_data(tmp_path, refresh=True)
+        fetch.assert_not_called()
+        assert status.offline is True
+        assert status.present == ()

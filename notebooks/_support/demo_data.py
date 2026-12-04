@@ -8,6 +8,9 @@ Falls back to synthetic data when downloads fail or for offline use.
 from __future__ import annotations
 
 import logging
+import os
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -21,6 +24,11 @@ DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]
 # Benchmark tickers for relative strength calculations
 BENCHMARK_TICKERS = ["SPY", "XLK"]
 
+DEFAULT_TICKERS = DEMO_TICKERS + BENCHMARK_TICKERS
+
+# Set to "1" to forbid network access (tests, CI, offline work).
+OFFLINE_ENV = "SCREENER_NOTEBOOKS_OFFLINE"
+
 logger = logging.getLogger(__name__)
 
 
@@ -28,6 +36,8 @@ def download_demo_data(
     output_dir: str | Path = "data/",
     years: int = 3,
     show_progress: bool = True,
+    tickers: Sequence[str] | None = None,
+    force: bool = False,
 ) -> list[str]:
     """Download real market data for demo tickers.
 
@@ -40,6 +50,9 @@ def download_demo_data(
         output_dir: Directory to store parquet files (default: "data/")
         years: Number of years of historical data to fetch (default: 3)
         show_progress: If True, print progress messages (default: True)
+        tickers: Symbols to fetch (default: demo and benchmark tickers)
+        force: If True, re-download symbols that already have a parquet file.
+            An existing file is replaced only after the new download succeeds.
 
     Returns:
         List of ticker symbols successfully downloaded (or already present).
@@ -67,7 +80,7 @@ def download_demo_data(
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
-    all_tickers = DEMO_TICKERS + BENCHMARK_TICKERS
+    all_tickers = list(tickers) if tickers is not None else DEFAULT_TICKERS
     successful: list[str] = []
 
     # Note: years parameter documents intent but yfinance adapter uses its own configuration
@@ -80,7 +93,7 @@ def download_demo_data(
         # Check if data already exists
         parquet_path = output_path / f"{ticker}.parquet"
 
-        if parquet_path.exists():
+        if parquet_path.exists() and not force:
             if show_progress:
                 print(f"Checking {ticker}... already exists")
             successful.append(ticker)
@@ -130,6 +143,49 @@ def download_demo_data(
                 print(f"failed: {e} (will use synthetic)")
 
     return successful
+
+
+@dataclass(frozen=True)
+class DemoDataStatus:
+    """Outcome of ``ensure_demo_data``."""
+
+    present: tuple[str, ...]  # tickers with a parquet file after the call
+    fetched: tuple[str, ...]  # tickers a download was attempted for and succeeded
+    failed: tuple[str, ...]  # tickers a download was attempted for and failed
+    offline: bool  # network access was forbidden, nothing was fetched
+
+
+def missing_demo_tickers(data_dir: str | Path = "data") -> list[str]:
+    """Default tickers that have no parquet file yet."""
+    root = Path(data_dir)
+    return [t for t in DEFAULT_TICKERS if not (root / f"{t}.parquet").exists()]
+
+
+def ensure_demo_data(
+    data_dir: str | Path = "data",
+    refresh: bool = False,
+    show_progress: bool = False,
+) -> DemoDataStatus:
+    """Make sure real data for the default tickers is on disk.
+
+    Downloads only the missing tickers, or all of them when ``refresh`` is set.
+    Never raises on download problems: failures are reported in the result so
+    the caller can fall back to synthetic data visibly. Does nothing when
+    ``SCREENER_NOTEBOOKS_OFFLINE=1``.
+    """
+    offline = os.environ.get(OFFLINE_ENV) == "1"
+    wanted = DEFAULT_TICKERS if refresh else missing_demo_tickers(data_dir)
+    fetched: list[str] = []
+    failed: list[str] = []
+    if wanted and not offline:
+        done = download_demo_data(
+            data_dir, show_progress=show_progress, tickers=wanted, force=refresh
+        )
+        fetched = [t for t in wanted if t in done]
+        failed = [t for t in wanted if t not in done]
+    root = Path(data_dir)
+    present = tuple(t for t in DEFAULT_TICKERS if (root / f"{t}.parquet").exists())
+    return DemoDataStatus(present, tuple(fetched), tuple(failed), offline)
 
 
 def load_demo_tickers(

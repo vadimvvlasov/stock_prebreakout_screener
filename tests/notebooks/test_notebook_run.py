@@ -5,6 +5,7 @@ Notebooks run on synthetic data and never touch the network.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,5 +26,6 @@ def test_notebook_runs_headless(notebook: Path) -> None:
         text=True,
         timeout=TIMEOUT_SECONDS,
         check=False,
+        env={**os.environ, "SCREENER_NOTEBOOKS_OFFLINE": "1"},
     )
     assert result.returncode == 0, result.stderr[-2000:]

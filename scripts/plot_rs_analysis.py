@@ -7,11 +7,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-# Add project root to path
-project_root = Path(__file__).parent.parent
+# Make notebooks/_support importable
+project_root = Path(__file__).parent.parent / "notebooks"
 sys.path.insert(0, str(project_root))
 
-from notebooks.helpers import load_ticker_data
+from _support.helpers import load_ticker_data
 
 
 def plot_rs_analysis(ticker: str, benchmark: str = "SPY", output_path: str = None):
@@ -116,21 +116,21 @@ def plot_rs_analysis(ticker: str, benchmark: str = "SPY", output_path: str = Non
     print("\n" + "="*60)
     print(f"RS LINE ANALYSIS: {ticker} vs {benchmark}")
     print("="*60)
-    print(f"\n📊 Summary Statistics:")
+    print("\n📊 Summary Statistics:")
     print(f"  • Current RS ratio: {rs_current:.4f}")
     print(f"  • 52-week RS high: {rs_52w_high:.4f}")
     print(f"  • 52-week RS low: {rs_52w_low:.4f}")
     print(f"  • RS range: {rs_52w_low:.4f} - {rs_52w_high:.4f}")
     
-    print(f"\n📈 Filter Criteria:")
+    print("\n📈 Filter Criteria:")
     distance_status = "✅ PASS" if distance_ok else "❌ FAIL"
     bonus_str = " 🌟 BONUS" if bonus else ""
     print(f"  • Distance from 52-week High: {distance_pct:.2f}% {distance_status}{bonus_str}")
-    print(f"    Threshold: ≤ 10% (bonus if ≤ 5%)")
+    print("    Threshold: ≤ 10% (bonus if ≤ 5%)")
     
     slope_status = "✅ PASS" if slope_ok else "❌ FAIL"
     print(f"  • RS Slope: {slope_degrees:.2f}° ({slope_pct_per_week:+.4f}% per week) {slope_status}")
-    print(f"    Threshold: ≥ 0.0° (non-negative)")
+    print("    Threshold: ≥ 0.0° (non-negative)")
     
     overall_status = "✅ PASS" if passed else "❌ FAIL"
     print(f"\n🎯 Overall Filter Result: {overall_status}")
