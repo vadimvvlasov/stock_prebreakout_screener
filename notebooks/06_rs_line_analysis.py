@@ -186,6 +186,8 @@ def _(benchmark_is_synthetic, mo, ticker_is_synthetic, validation_error):
 @app.cell
 def _(benchmark_df, ticker_df, validation_error):
     """Resample to weekly frequency."""
+    from _support.weekly import to_weekly as _to_weekly
+
     if (
         validation_error
         or ticker_df is None
@@ -196,34 +198,15 @@ def _(benchmark_df, ticker_df, validation_error):
         ticker_weekly = None
         benchmark_weekly = None
     else:
-        # Resample to weekly frequency (week-ending Friday)
-        ticker_weekly = ticker_df.resample("W-FRI").agg(
-            {
-                "Open": "first",
-                "High": "max",
-                "Low": "min",
-                "Close": "last",
-                "Volume": "sum",
-            }
-        )
-        benchmark_weekly = benchmark_df.resample("W-FRI").agg(
-            {
-                "Open": "first",
-                "High": "max",
-                "Low": "min",
-                "Close": "last",
-                "Volume": "sum",
-            }
-        )
+        # Completed NYSE weeks only (same weeks as the screener)
+        ticker_weekly = _to_weekly(ticker_df)
+        benchmark_weekly = _to_weekly(benchmark_df)
 
         # Align the two dataframes to the same date index (intersection)
         common_dates = ticker_weekly.index.intersection(benchmark_weekly.index)
         ticker_weekly = ticker_weekly.loc[common_dates]
         benchmark_weekly = benchmark_weekly.loc[common_dates]
 
-        # Drop any rows with missing data
-        ticker_weekly = ticker_weekly.dropna()
-        benchmark_weekly = benchmark_weekly.dropna()
     return benchmark_weekly, ticker_weekly
 
 

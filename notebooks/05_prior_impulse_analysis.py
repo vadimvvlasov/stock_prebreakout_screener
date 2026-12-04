@@ -161,21 +161,13 @@ def _(is_synthetic, mo, validation_error):
 @app.cell
 def _(df, validation_error):
     """Resample to weekly frequency."""
+    from _support.weekly import to_weekly as _to_weekly
+
     if validation_error or df is None or df.empty:
         weekly_df = None
     else:
-        # Resample to weekly frequency (week-ending Friday)
-        weekly_df = df.resample("W-FRI").agg(
-            {
-                "Open": "first",
-                "High": "max",
-                "Low": "min",
-                "Close": "last",
-                "Volume": "sum",
-            }
-        )
-        # Drop any rows with missing data
-        weekly_df = weekly_df.dropna()
+        # Completed NYSE weeks only (same weeks as the screener)
+        weekly_df = _to_weekly(df)
     return (weekly_df,)
 
 

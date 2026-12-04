@@ -145,8 +145,7 @@ class TestNotebookFunctionality:
 
     def test_resamples_to_weekly(self, notebook_content: str) -> None:
         """WHEN notebook is checked THEN it resamples data to weekly frequency."""
-        assert "resample" in notebook_content
-        assert "W-FRI" in notebook_content or "weekly" in notebook_content.lower()
+        assert "to_weekly" in notebook_content
 
     def test_handles_insufficient_data(self, notebook_content: str) -> None:
         """WHEN notebook is checked THEN it handles insufficient data case."""

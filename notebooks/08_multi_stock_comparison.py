@@ -208,22 +208,15 @@ def _(mo, ticker_data_map):
 @app.cell
 def _(ticker_data_map):
     """Resample all tickers to weekly data."""
+    from _support.weekly import to_weekly as _to_weekly
+
     weekly_data_map = {}
 
     for _t, _d in ticker_data_map.items():
         if _d is not None and len(_d) >= 100:
-            # Resample to weekly (Friday close)
-            _w = _d.resample("W-FRI").agg(
-                {
-                    "Open": "first",
-                    "High": "max",
-                    "Low": "min",
-                    "Close": "last",
-                    "Volume": "sum",
-                }
-            )
+            # Completed NYSE weeks only (same weeks as the screener)
+            _w = _to_weekly(_d)
             # Remove any rows with NaN
-            _w = _w.dropna()
             weekly_data_map[_t] = _w
         else:
             weekly_data_map[_t] = None
@@ -359,31 +352,15 @@ def _(
 @app.cell
 def _(spy_df, xlk_df):
     """Resample benchmarks to weekly."""
+    from _support.weekly import to_weekly as _to_weekly
+
     if spy_df is not None:
-        spy_weekly = spy_df.resample("W-FRI").agg(
-            {
-                "Open": "first",
-                "High": "max",
-                "Low": "min",
-                "Close": "last",
-                "Volume": "sum",
-            }
-        )
-        spy_weekly = spy_weekly.dropna()
+        spy_weekly = _to_weekly(spy_df)
     else:
         spy_weekly = None
 
     if xlk_df is not None:
-        xlk_weekly = xlk_df.resample("W-FRI").agg(
-            {
-                "Open": "first",
-                "High": "max",
-                "Low": "min",
-                "Close": "last",
-                "Volume": "sum",
-            }
-        )
-        xlk_weekly = xlk_weekly.dropna()
+        xlk_weekly = _to_weekly(xlk_df)
     else:
         xlk_weekly = None
     return spy_weekly, xlk_weekly
