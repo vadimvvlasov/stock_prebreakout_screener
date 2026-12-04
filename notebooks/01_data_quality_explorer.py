@@ -45,6 +45,7 @@ def _():
     # Import helper functions
     from _support.demo_data import ensure_demo_data
     from _support.helpers import (
+        DATA_DIR,
         DEFAULT_DEMO_TICKER,
         get_demo_ticker_suggestions,
         load_ticker_data,
@@ -75,6 +76,7 @@ def _():
     return (
         BarQualityChecker,
         CorporateActionsStore,
+        DATA_DIR,
         DEFAULT_DEMO_TICKER,
         NyseCalendar,
         Path,
@@ -336,14 +338,13 @@ def _(mo, pd, quality_available, status_counts, validation_error):
 
 @app.cell
 def _(
+    DATA_DIR,
     CorporateActionsStore,
-    Path,
     corporate_actions_available,
     ticker,
     validation_error,
 ):
     """Load corporate actions from store."""
-    # Path is available from cell-1
 
     if validation_error or not corporate_actions_available:
         actions_df = None
@@ -354,7 +355,7 @@ def _(
                 raise ImportError("CorporateActionsStore not available")
 
             # Load corporate actions table
-            store_path = Path("data") / "corporate_actions.parquet"
+            store_path = DATA_DIR / "corporate_actions.parquet"
             store = CorporateActionsStore(store_path)
 
             # Read all actions

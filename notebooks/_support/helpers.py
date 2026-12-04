@@ -13,6 +13,9 @@ import pandas as pd
 
 from _support.synthetic_ohlcv import SeriesSpec, Trend, generate
 
+# Repo-level data cache, independent of the working directory
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+
 # Demo tickers - well-known tech stocks for demonstration
 DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]
 BENCHMARK_TICKERS = ["SPY", "XLK"]
@@ -26,7 +29,7 @@ def load_ticker_data(
     ticker: str,
     start_date: str | date,
     end_date: str | date,
-    data_dir: Path | str = "data",
+    data_dir: Path | str = DATA_DIR,
 ) -> pd.DataFrame:
     """Load OHLCV data with synthetic fallback.
 
@@ -38,7 +41,7 @@ def load_ticker_data(
         ticker: Stock ticker symbol (e.g., "AAPL", "TSLA")
         start_date: Start date for data range (ISO format or date object)
         end_date: End date for data range (ISO format or date object)
-        data_dir: Directory containing parquet files (default: "data")
+        data_dir: Directory containing parquet files (default: the repo data/ directory)
 
     Returns:
         DataFrame with OHLCV columns (Open, High, Low, Close, Volume) and

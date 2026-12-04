@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from _support.helpers import load_ticker_data
+from _support.helpers import DATA_DIR, load_ticker_data
 
 # Demo tickers: well-known tech stocks for demonstration
 DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 def download_demo_data(
-    output_dir: str | Path = "data/",
+    output_dir: str | Path = DATA_DIR,
     years: int = 3,
     show_progress: bool = True,
     tickers: Sequence[str] | None = None,
@@ -47,7 +47,7 @@ def download_demo_data(
     and handles errors gracefully.
 
     Args:
-        output_dir: Directory to store parquet files (default: "data/")
+        output_dir: Directory to store parquet files (default: the repo data/ directory)
         years: Number of years of historical data to fetch (default: 3)
         show_progress: If True, print progress messages (default: True)
         tickers: Symbols to fetch (default: demo and benchmark tickers)
@@ -162,7 +162,7 @@ def missing_demo_tickers(data_dir: str | Path = "data") -> list[str]:
 
 
 def ensure_demo_data(
-    data_dir: str | Path = "data",
+    data_dir: str | Path = DATA_DIR,
     refresh: bool = False,
     show_progress: bool = False,
 ) -> DemoDataStatus:
@@ -191,7 +191,7 @@ def ensure_demo_data(
 def load_demo_tickers(
     start_date: str = "2020-01-01",
     end_date: str = "2024-12-31",
-    data_dir: str | Path = "data",
+    data_dir: str | Path = DATA_DIR,
 ) -> dict[str, pd.DataFrame]:
     """Load all demo tickers with synthetic fallback.
 
@@ -202,7 +202,7 @@ def load_demo_tickers(
     Args:
         start_date: Start date for data range (ISO format, default: "2020-01-01")
         end_date: End date for data range (ISO format, default: "2024-12-31")
-        data_dir: Directory containing parquet files (default: "data")
+        data_dir: Directory containing parquet files (default: the repo data/ directory)
 
     Returns:
         Dictionary mapping ticker symbols to DataFrames. Each DataFrame has
