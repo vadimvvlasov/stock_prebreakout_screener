@@ -37,36 +37,15 @@ def _():
     )
 
     # Import feature detection modules
-    try:
-        from screener.features.atr import atr
+    from screener.features.atr import atr
+    from screener.features.resistance import SpanClusterRule, find_resistance
+    from screener.features.swing_points import detect_swing_points
 
-        atr_available = True
-    except ImportError:
-        atr_available = False
-        atr = None
-
-    try:
-        from screener.features.resistance import SpanClusterRule, find_resistance
-
-        resistance_available = True
-    except ImportError:
-        resistance_available = False
-        find_resistance = None
-        SpanClusterRule = None
-
-    try:
-        from screener.features.swing_points import detect_swing_points
-
-        swing_points_available = True
-    except ImportError:
-        swing_points_available = False
-        detect_swing_points = None
     return (
         DEFAULT_DEMO_TICKER,
         SpanClusterRule,
         add_synthetic_watermark,
         atr,
-        atr_available,
         date,
         detect_swing_points,
         find_resistance,
@@ -75,8 +54,6 @@ def _():
         mo,
         np,
         plt,
-        resistance_available,
-        swing_points_available,
         timedelta,
         validate_ticker,
     )
@@ -209,9 +186,9 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(atr, atr_available, atr_multiplier, np, validation_error, weekly_df):
+def _(atr, atr_multiplier, np, validation_error, weekly_df):
     """Calculate ATR on weekly data."""
-    if validation_error or weekly_df is None or weekly_df.empty or not atr_available:
+    if validation_error or weekly_df is None or weekly_df.empty:
         atr_value = None
         atr_with_multiplier = None
     else:
@@ -236,19 +213,9 @@ def _(atr, atr_available, atr_multiplier, np, validation_error, weekly_df):
 
 
 @app.cell
-def _(
-    detect_swing_points,
-    swing_points_available,
-    validation_error,
-    weekly_df,
-):
+def _(detect_swing_points, validation_error, weekly_df):
     """Detect swing highs."""
-    if (
-        validation_error
-        or weekly_df is None
-        or weekly_df.empty
-        or not swing_points_available
-    ):
+    if validation_error or weekly_df is None or weekly_df.empty:
         swing_highs_data = None
     else:
         # Prepare arrays for detection (single ticker, so shape is (1, n_weeks))
@@ -274,17 +241,11 @@ def _(
     SpanClusterRule,
     atr_with_multiplier,
     find_resistance,
-    resistance_available,
     swing_highs_data,
     validation_error,
 ):
     """Find resistance zones using clustering."""
-    if (
-        validation_error
-        or swing_highs_data is None
-        or not resistance_available
-        or atr_with_multiplier is None
-    ):
+    if validation_error or swing_highs_data is None or atr_with_multiplier is None:
         resistance_result = None
         all_clusters = None
     else:
@@ -306,35 +267,13 @@ def _(
 
 
 @app.cell
-def _(
-    atr_available,
-    mo,
-    resistance_available,
-    swing_points_available,
-    validation_error,
-    weekly_df,
-):
-    """Check for insufficient data or missing modules."""
+def _(mo, validation_error, weekly_df):
+    """Check for insufficient data."""
     _msg = None
-    if not validation_error:
-        if not swing_points_available:
-            _msg = mo.callout(
-                "Swing points module not available - cannot detect swing points",
-                kind="warn",
-            )
-        elif not atr_available:
-            _msg = mo.callout(
-                "ATR module not available - cannot calculate volatility", kind="warn"
-            )
-        elif not resistance_available:
-            _msg = mo.callout(
-                "Resistance module not available - cannot cluster swing highs",
-                kind="warn",
-            )
-        elif weekly_df is None or len(weekly_df) < 5:
-            _msg = mo.callout(
-                "Insufficient data for analysis (need at least 5 weeks)", kind="warn"
-            )
+    if not validation_error and (weekly_df is None or len(weekly_df) < 5):
+        _msg = mo.callout(
+            "Insufficient data for analysis (need at least 5 weeks)", kind="warn"
+        )
     _msg  # noqa: B018
 
 
@@ -454,7 +393,7 @@ def _(
 
                 # Draw median line for this cluster
                 _median_price = float(np.median(_cluster_prices))
-            
+
                 # Check if this is the winning cluster
                 _is_winner = False
                 if (
@@ -463,9 +402,11 @@ def _(
                     and len(resistance_result.indices) > 0
                 ):
                     _winning_prices = _swing_high_prices[resistance_result.indices]
-                    if np.array_equal(np.sort(_cluster_prices), np.sort(_winning_prices)):
+                    if np.array_equal(
+                        np.sort(_cluster_prices), np.sort(_winning_prices)
+                    ):
                         _is_winner = True
-            
+
                 # Draw median line for each cluster
                 if _is_winner:
                     # Winning cluster: thick solid line
@@ -496,15 +437,17 @@ def _(
             weight="bold",
         )
         ax.grid(True, alpha=0.3)
-    
+
         # Add a legend entry for other cluster medians if there are multiple clusters
         if all_clusters and len(all_clusters) > 1:
             from matplotlib.lines import Line2D
+
             handles, labels = ax.get_legend_handles_labels()
             # Add explanation for gray dotted lines
-            handles.append(Line2D([0], [0], color='gray', linewidth=1, 
-                                  linestyle=':', alpha=0.6))
-            labels.append('Other cluster medians')
+            handles.append(
+                Line2D([0], [0], color="gray", linewidth=1, linestyle=":", alpha=0.6)
+            )
+            labels.append("Other cluster medians")
             ax.legend(handles=handles, labels=labels, loc="upper left")
         else:
             ax.legend(loc="upper left")

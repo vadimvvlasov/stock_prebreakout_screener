@@ -54,14 +54,8 @@ def _():
         validate_ticker,
     )
 
-    # Import swing points detection
-    try:
-        from screener.features.swing_points import detect_swing_points
+    from screener.features.swing_points import detect_swing_points
 
-        swing_points_available = True
-    except ImportError:
-        swing_points_available = False
-        detect_swing_points = None
     return (
         DEFAULT_DEMO_TICKER,
         add_synthetic_watermark,
@@ -71,7 +65,6 @@ def _():
         load_ticker_data,
         mo,
         plt,
-        swing_points_available,
         timedelta,
         validate_ticker,
     )
@@ -170,19 +163,9 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(
-    detect_swing_points,
-    swing_points_available,
-    validation_error,
-    weekly_df,
-):
+def _(detect_swing_points, validation_error, weekly_df):
     """Detect swing points."""
-    if (
-        validation_error
-        or weekly_df is None
-        or weekly_df.empty
-        or not swing_points_available
-    ):
+    if validation_error or weekly_df is None or weekly_df.empty:
         swing_points = None
         swing_highs = None
         swing_lows = None
@@ -213,20 +196,14 @@ def _(
 
 
 @app.cell
-def _(mo, swing_points_available, validation_error, weekly_df):
-    """Check for insufficient data or missing module."""
+def _(mo, validation_error, weekly_df):
+    """Check for insufficient data."""
     _msg = None
-    if not validation_error:
-        if not swing_points_available:
-            _msg = mo.callout(
-                "Swing points module not available - cannot detect swing points",
-                kind="warn",
-            )
-        elif weekly_df is None or len(weekly_df) < 5:
-            _msg = mo.callout(
-                "Insufficient data for swing point detection (need at least 5 weeks)",
-                kind="warn",
-            )
+    if not validation_error and (weekly_df is None or len(weekly_df) < 5):
+        _msg = mo.callout(
+            "Insufficient data for swing point detection (need at least 5 weeks)",
+            kind="warn",
+        )
     _msg  # noqa: B018
 
 

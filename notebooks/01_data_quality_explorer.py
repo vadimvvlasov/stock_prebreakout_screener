@@ -52,27 +52,11 @@ def _():
         validate_ticker,
     )
 
-    # Try importing quality and corporate actions modules
-    try:
-        from screener.calendars.nyse import NyseCalendar
-        from screener.data.bar_quality import BarQualityChecker
-        from screener.data.quality_report import empty_status_counts
+    from screener.calendars.nyse import NyseCalendar
+    from screener.data.bar_quality import BarQualityChecker
+    from screener.data.corporate_actions import CorporateActionsStore
+    from screener.data.quality_report import empty_status_counts
 
-        quality_available = True
-    except ImportError:
-        quality_available = False
-        NyseCalendar = None
-        BarQualityChecker = None
-        empty_status_counts = None
-
-    try:
-        from screener.data.corporate_actions import CorporateActionsStore
-
-        corporate_actions_available = True
-    except ImportError:
-        corporate_actions_available = False
-        CorporateActionsStore = None
-        CorporateActionsStore = None
     return (
         BarQualityChecker,
         CorporateActionsStore,
@@ -80,7 +64,6 @@ def _():
         DEFAULT_DEMO_TICKER,
         NyseCalendar,
         Path,
-        corporate_actions_available,
         date,
         empty_status_counts,
         ensure_demo_data,
@@ -89,7 +72,6 @@ def _():
         mo,
         pd,
         plt,
-        quality_available,
         timedelta,
         validate_ticker,
     )
@@ -267,122 +249,75 @@ def _(
     NyseCalendar,
     df,
     empty_status_counts,
-    quality_available,
     validation_error,
 ):
     """Calculate bar quality status distribution."""
-    if validation_error or df is None or df.empty or not quality_available:
+    if validation_error or df is None or df.empty:
         status_counts = None
     else:
-        try:
-            # Use the classes passed as parameters from the main imports cell
-            # They are None if quality_available is False
-            if NyseCalendar and BarQualityChecker and empty_status_counts:
-                # Create calendar and checker
-                calendar = NyseCalendar()
-                checker = BarQualityChecker(calendar)
+        calendar = NyseCalendar()
+        checker = BarQualityChecker(calendar)
 
-                # Check bar quality
-                result = checker.check(df)
+        # Check bar quality
+        result = checker.check(df)
 
-                # Count status occurrences
-                status_counts = empty_status_counts()
-                if result and len(result.statuses) > 0:
-                    for status_value in result.statuses:
-                        status_counts[status_value] += 1
+        # Count status occurrences
+        status_counts = empty_status_counts()
+        if result and len(result.statuses) > 0:
+            for status_value in result.statuses:
+                status_counts[status_value] += 1
 
-                # Add missing sessions
-                if result:
-                    status_counts["missing"] = len(result.missing_sessions)
-            else:
-                # Classes not available
-                raise ImportError("Quality modules not available")
-
-        except ImportError:
-            # Fallback: create simple status counts
-            status_counts = {
-                "valid": len(df),
-                "provisional": 0,
-                "stale": 0,
-                "missing": 0,
-                "revised": 0,
-                "invalid": 0,
-            }
+        # Add missing sessions
+        if result:
+            status_counts["missing"] = len(result.missing_sessions)
     return (status_counts,)
 
 
 @app.cell
-def _(mo, pd, quality_available, status_counts, validation_error):
+def _(mo, pd, status_counts, validation_error):
     """Display bar quality status as a table."""
     _result = None
     if not validation_error and status_counts is not None:
-        if not quality_available:
-            _result = mo.callout(
-                "Quality checking module not available - bar quality status unavailable",
-                kind="info",
-            )
-        else:
-            status_df = pd.DataFrame(
-                [
-                    {"Status": status.capitalize(), "Count": count}
-                    for status, count in status_counts.items()
-                ]
-            )
-
-            _result = [
-                mo.md("## Bar Quality Status"),
-                mo.ui.table(status_df, selection=None),
+        status_df = pd.DataFrame(
+            [
+                {"Status": status.capitalize(), "Count": count}
+                for status, count in status_counts.items()
             ]
+        )
+
+        _result = [
+            mo.md("## Bar Quality Status"),
+            mo.ui.table(status_df, selection=None),
+        ]
     return (_result,)
 
 
 @app.cell
-def _(
-    DATA_DIR,
-    CorporateActionsStore,
-    corporate_actions_available,
-    ticker,
-    validation_error,
-):
+def _(DATA_DIR, CorporateActionsStore, ticker, validation_error):
     """Load corporate actions from store."""
-
-    if validation_error or not corporate_actions_available:
+    if validation_error:
         actions_df = None
     else:
-        try:
-            # Use CorporateActionsStore from parameters
-            if not CorporateActionsStore:
-                raise ImportError("CorporateActionsStore not available")
+        store_path = DATA_DIR / "corporate_actions.parquet"
+        store = CorporateActionsStore(store_path)
 
-            # Load corporate actions table
-            store_path = DATA_DIR / "corporate_actions.parquet"
-            store = CorporateActionsStore(store_path)
+        # Read all actions
+        all_actions = store.read()
 
-            # Read all actions
-            all_actions = store.read()
-
-            # Filter for this ticker
-            if len(all_actions) > 0:
-                actions_df = all_actions[all_actions["instrument"] == ticker].copy()
-            else:
-                actions_df = all_actions
-
-        except ImportError:
-            actions_df = None
+        # Filter for this ticker
+        if len(all_actions) > 0:
+            actions_df = all_actions[all_actions["instrument"] == ticker].copy()
+        else:
+            actions_df = all_actions
     return (actions_df,)
 
 
 @app.cell
-def _(actions_df, corporate_actions_available, mo, validation_error):
+def _(actions_df, mo, validation_error):
     """Display corporate actions timeline."""
     _result = None
     if not validation_error:
-        if not corporate_actions_available:
-            _result = mo.callout(
-                "Corporate actions module not available - timeline unavailable",
-                kind="info",
-            )
-        elif actions_df is None or len(actions_df) == 0:
+        if actions_df is None or len(actions_df) == 0:
             _result = mo.md(
                 """
                 ## Corporate Actions
@@ -405,15 +340,10 @@ def _(actions_df, corporate_actions_available, mo, validation_error):
 
 
 @app.cell
-def _(actions_df, corporate_actions_available, plt, validation_error):
+def _(actions_df, plt, validation_error):
     """Create corporate actions timeline chart."""
     _fig = None
-    if (
-        not validation_error
-        and corporate_actions_available
-        and actions_df is not None
-        and len(actions_df) > 0
-    ):
+    if not validation_error and actions_df is not None and len(actions_df) > 0:
         _fig, ax = plt.subplots(figsize=(10, 4))
 
         # Plot splits and dividends separately

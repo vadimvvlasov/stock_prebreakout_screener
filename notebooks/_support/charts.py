@@ -5,6 +5,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
+from matplotlib.ticker import FuncFormatter, NullFormatter
 
 from _support.helpers import add_synthetic_watermark
 from _support.pipeline import ScreenerRun
@@ -15,6 +16,8 @@ DOWN = "#c2410c"
 RESISTANCE = "#7c3aed"
 BASE = "#2563eb"
 MUTED = "#64748b"
+
+VISIBLE_WEEKS = 104  # about two years; the base must stay readable
 
 
 def draw_candles(ax, weekly) -> None:
@@ -65,19 +68,37 @@ def draw_run(ax, run: ScreenerRun, *, compact: bool = False) -> None:
         if not compact:
             _draw_swings(ax, run, best.start_idx)
 
-    step = max(1, n // (4 if compact else 12))
-    ticks = np.arange(0, n, step)
+    first = _first_visible(n, best)
+    _format_axes(ax, weekly, first, compact=compact)
+
+
+def _first_visible(n: int, best) -> int:
+    """First plotted week: two years back, or earlier if the base is longer."""
+    first = n - VISIBLE_WEEKS
+    if best is not None:
+        first = min(first, best.start_idx - 8)
+    return max(0, first)
+
+
+def _format_axes(ax, weekly, first: int, *, compact: bool) -> None:
+    n = len(weekly)
+    shown = weekly.iloc[first:]
+    low, high = float(shown["Low"].min()), float(shown["High"].max())
+    ax.set_yscale("log")
+    ax.set_ylim(low * 0.95, high * 1.05)
+    ax.set_xlim(first - 1, n)
+    count = 3 if compact else 10
+    ticks = np.linspace(first, n - 1, count).astype(int)
     ax.set_xticks(ticks)
     ax.set_xticklabels(
-        [weekly.index[i].strftime("%Y-%m") for i in ticks],
-        rotation=30,
-        ha="right",
+        [weekly.index[i].strftime("%b %y") for i in ticks],
         fontsize=7 if compact else 10,
     )
-    ax.set_xlim(-1, n)
+    ax.set_yticks(np.geomspace(low, high, 3 if compact else 7))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    ax.yaxis.set_minor_formatter(NullFormatter())
     ax.grid(True, alpha=0.25)
-    if compact:
-        ax.tick_params(axis="y", labelsize=7)
+    ax.tick_params(axis="y", labelsize=7 if compact else 10)
 
 
 def _draw_swings(ax, run: ScreenerRun, start_idx: int) -> None:
@@ -132,4 +153,6 @@ def small_multiples(runs: list[ScreenerRun], columns: int = 3) -> Figure:
     for ax in flat[len(runs) :]:
         ax.axis("off")
     fig.tight_layout()
+    if any(run.synthetic for run in runs):
+        add_synthetic_watermark(fig)
     return fig

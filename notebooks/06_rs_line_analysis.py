@@ -61,15 +61,8 @@ def _():
     )
 
     # Import RS line calculation
-    try:
-        from screener.features.relative_strength_line import (
-            relative_strength_line,
-        )
+    from screener.features.relative_strength_line import relative_strength_line
 
-        rs_line_available = True
-    except ImportError:
-        rs_line_available = False
-        relative_strength_line = None
     return (
         DEFAULT_BENCHMARK,
         DEFAULT_DEMO_TICKER,
@@ -81,7 +74,6 @@ def _():
         np,
         plt,
         relative_strength_line,
-        rs_line_available,
         timedelta,
         validate_ticker,
     )
@@ -251,7 +243,6 @@ def _(
     benchmark,
     benchmark_weekly,
     relative_strength_line,
-    rs_line_available,
     ticker_weekly,
     validation_error,
 ):
@@ -261,7 +252,6 @@ def _(
         or ticker_weekly is None
         or benchmark_weekly is None
         or len(ticker_weekly) < 52
-        or not rs_line_available
     ):
         rs_result = None
     else:

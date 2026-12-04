@@ -37,25 +37,12 @@ def _():
     )
 
     # Import feature modules
-    try:
-        from screener.features.base_windows import enumerate_base_windows
+    from screener.features.base_windows import enumerate_base_windows
+    from screener.features.prior_impulse import detect_prior_impulse
 
-        base_windows_available = True
-    except ImportError:
-        base_windows_available = False
-        enumerate_base_windows = None
-
-    try:
-        from screener.features.prior_impulse import detect_prior_impulse
-
-        prior_impulse_available = True
-    except ImportError:
-        prior_impulse_available = False
-        detect_prior_impulse = None
     return (
         DEFAULT_DEMO_TICKER,
         add_synthetic_watermark,
-        base_windows_available,
         date,
         detect_prior_impulse,
         enumerate_base_windows,
@@ -64,7 +51,6 @@ def _():
         mo,
         np,
         plt,
-        prior_impulse_available,
         timedelta,
         validate_ticker,
     )
@@ -172,20 +158,9 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(
-    base_windows_available,
-    enumerate_base_windows,
-    np,
-    validation_error,
-    weekly_df,
-):
+def _(enumerate_base_windows, np, validation_error, weekly_df):
     """Enumerate base windows to find base start."""
-    if (
-        validation_error
-        or weekly_df is None
-        or weekly_df.empty
-        or not base_windows_available
-    ):
+    if validation_error or weekly_df is None or weekly_df.empty:
         base_windows = None
         base_start_idx = None
     else:
@@ -220,7 +195,6 @@ def _(
     base_start_idx,
     detect_prior_impulse,
     np,
-    prior_impulse_available,
     validation_error,
     weekly_df,
 ):
@@ -229,7 +203,6 @@ def _(
         validation_error
         or weekly_df is None
         or weekly_df.empty
-        or not prior_impulse_available
         or base_start_idx is None
     ):
         prior_impulse = None
@@ -257,37 +230,20 @@ def _(base_start_idx, mo, validation_error):
     """Show message if no base detected."""
     _msg = None
     if not validation_error and base_start_idx is None:
-        _msg = mo.callout(
-            "No base detected for prior impulse analysis", kind="warn"
-        )
+        _msg = mo.callout("No base detected for prior impulse analysis", kind="warn")
     _msg  # noqa: B018
 
 
 @app.cell
-def _(
-    base_windows_available,
-    mo,
-    prior_impulse_available,
-    validation_error,
-    weekly_df,
-):
-    """Check for insufficient data or missing modules."""
+def _(mo, validation_error, weekly_df):
+    """Check for insufficient data."""
     _msg = None
-    if not validation_error:
-        if not base_windows_available:
-            _msg = mo.callout(
-                "Base windows module not available - cannot detect bases", kind="warn"
-            )
-        elif not prior_impulse_available:
-            _msg = mo.callout(
-                "Prior impulse module not available - cannot analyze prior impulse",
-                kind="warn",
-            )
-        elif weekly_df is None or len(weekly_df) < 39:  # Need at least 13 + 26 weeks
-            _msg = mo.callout(
-                "Insufficient data for prior impulse analysis (need at least 39 weeks)",
-                kind="warn",
-            )
+    if not validation_error and (weekly_df is None or len(weekly_df) < 39):
+        # Need at least 13 + 26 weeks
+        _msg = mo.callout(
+            "Insufficient data for prior impulse analysis (need at least 39 weeks)",
+            kind="warn",
+        )
     _msg  # noqa: B018
 
 
@@ -373,7 +329,9 @@ def _(
                 high_dates = dates[pi_start_idx : pi_end_idx + 1]
 
                 # Mark first high
-                first_matches = np.where(np.isclose(high_prices, _first_high, rtol=0.001))[0]
+                first_matches = np.where(
+                    np.isclose(high_prices, _first_high, rtol=0.001)
+                )[0]
                 if len(first_matches) > 0:
                     first_date = high_dates[first_matches[0]]
                     ax.scatter(
@@ -387,7 +345,9 @@ def _(
                     )
 
                 # Mark last high
-                last_matches = np.where(np.isclose(high_prices, _last_high, rtol=0.001))[0]
+                last_matches = np.where(
+                    np.isclose(high_prices, _last_high, rtol=0.001)
+                )[0]
                 if len(last_matches) > 0:
                     last_date = high_dates[last_matches[-1]]
                     ax.scatter(
@@ -410,7 +370,9 @@ def _(
                 low_dates = dates[pi_start_idx : pi_end_idx + 1]
 
                 # Mark first low
-                first_matches = np.where(np.isclose(low_prices, _first_low, rtol=0.001))[0]
+                first_matches = np.where(
+                    np.isclose(low_prices, _first_low, rtol=0.001)
+                )[0]
                 if len(first_matches) > 0:
                     first_date = low_dates[first_matches[0]]
                     ax.scatter(
@@ -424,7 +386,9 @@ def _(
                     )
 
                 # Mark last low
-                last_matches = np.where(np.isclose(low_prices, _last_low, rtol=0.001))[0]
+                last_matches = np.where(np.isclose(low_prices, _last_low, rtol=0.001))[
+                    0
+                ]
                 if len(last_matches) > 0:
                     last_date = low_dates[last_matches[-1]]
                     ax.scatter(
@@ -536,7 +500,7 @@ def _(base_start_idx, mo, prior_impulse, ticker, validation_error):
         **Percentage Gain (First Low → Last High):**
         - **Gain**: {gain_pct:.1f}%
         - **Traditional Filter Threshold**: ≥30%
-        - **Status**: {status_emoji} {'PASS' if passes_filter else 'FAIL'}
+        - **Status**: {status_emoji} {"PASS" if passes_filter else "FAIL"}
 
         **Interpretation:**
         """

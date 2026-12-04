@@ -33,7 +33,6 @@ def _():
 
     import marimo as mo
     import matplotlib.pyplot as plt
-    import pandas as pd
     from _support.charts import small_multiples
     from _support.helpers import (
         get_demo_ticker_suggestions,
@@ -41,6 +40,7 @@ def _():
         validate_ticker,
     )
     from _support.pipeline import run_screener
+    from _support.tables import RESULT_LABEL, comparison_frame
 
     MAX_TICKERS = 10
     DEFAULT_TICKERS = "NVDA,AAPL,MSFT,TSLA,GOOGL"
@@ -48,11 +48,12 @@ def _():
     return (
         DEFAULT_TICKERS,
         MAX_TICKERS,
+        RESULT_LABEL,
+        comparison_frame,
         date,
         get_demo_ticker_suggestions,
         load_ticker_data,
         mo,
-        pd,
         plt,
         run_screener,
         small_multiples,
@@ -165,30 +166,20 @@ def _(mo):
 
 
 @app.cell
-def _(mo, pd, runs):
+def _(comparison_frame, mo, runs):
     """Comparison table."""
-    _rows = []
-    for _r in runs:
-        _bad = [
-            f.name.split(".")[0]
-            for f in _r.filters
-            if f.passed is False or (f.passed is None and not f.name.startswith("9."))
-        ]
-        _points = {g.label: round(g.points, 1) for g in _r.groups}
-        _rows.append(
-            {
-                "Ticker": _r.ticker,
-                "State": _r.state_label,
-                "Score": round(_r.score.total, 1) if _r.score else None,
-                "Groups scored": f"{_r.groups_scored}/6",
-                "Checks passed": f"{sum(f.passed is True for f in _r.filters)}/{len(_r.filters)}",
-                "Failed checks": ", ".join(_bad) if _bad else "-",
-                "Base weeks": _r.best.weeks if _r.best else None,
-                **_points,
-                "Data": "synthetic" if _r.synthetic else "real",
-            }
+    (
+        mo.ui.table(
+            comparison_frame(runs),
+            selection=None,
+            page_size=10,
+            show_data_types=False,
+            wrapped_columns=["Failed checks"],
+            column_widths={"Failed checks": 360},
         )
-    mo.ui.table(pd.DataFrame(_rows), selection=None, page_size=10) if _rows else None
+        if runs
+        else None
+    )
 
 
 @app.cell
@@ -198,19 +189,18 @@ def _(mo):
 
 
 @app.cell
-def _(mo, runs):
+def _(RESULT_LABEL, mo, runs):
     """One collapsed section per ticker with its nine checks."""
-    _label = {True: "Pass", False: "Fail", None: "Not evaluated"}
     _sections = {}
     for _r in runs:
         if not _r.filters:
             _sections[f"{_r.ticker}: {'; '.join(_r.notes)}"] = mo.md("No result.")
             continue
         _lines = "\n".join(
-            f"| {f.name} | {_label[f.passed]} | {f.reason} |" for f in _r.filters
+            f"| {f.name} | {RESULT_LABEL[f.passed]} | {f.reason} |" for f in _r.filters
         )
         _sections[f"{_r.ticker}: {_r.state_label}"] = mo.md(
-            "| Check | Result | Details |\n|---|---|---|\n" + _lines
+            "| Check | Result | Details |\n|:--|:--|:--|\n" + _lines
         )
     mo.accordion(_sections) if _sections else None
 

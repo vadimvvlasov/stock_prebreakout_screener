@@ -36,7 +36,6 @@ def _():
 
     import marimo as mo
     import matplotlib.pyplot as plt
-    import pandas as pd
     from _support.charts import weekly_chart
     from _support.helpers import (
         DEFAULT_DEMO_TICKER,
@@ -45,16 +44,18 @@ def _():
         validate_ticker,
     )
     from _support.pipeline import run_screener
+    from _support.tables import checks_frame, score_frame
 
     return (
         DEFAULT_DEMO_TICKER,
+        checks_frame,
         date,
         get_demo_ticker_suggestions,
         load_ticker_data,
         mo,
-        pd,
         plt,
         run_screener,
+        score_frame,
         timedelta,
         validate_ticker,
         weekly_chart,
@@ -198,21 +199,18 @@ def _(mo):
 
 
 @app.cell
-def _(mo, pd, run):
+def _(checks_frame, mo, run):
     """Checks table."""
-    _label = {True: "Pass", False: "Fail", None: "Not evaluated"}
     _table = (
         None
         if run is None or not run.filters
         else mo.ui.table(
-            pd.DataFrame(
-                [
-                    {"Check": f.name, "Result": _label[f.passed], "Details": f.reason}
-                    for f in run.filters
-                ]
-            ),
+            checks_frame(run),
             selection=None,
             page_size=12,
+            show_data_types=False,
+            wrapped_columns=["Details"],
+            column_widths={"Check": 220, "Result": 140},
         )
     )
     _table  # noqa: B018
@@ -233,25 +231,16 @@ def _(mo):
 
 
 @app.cell
-def _(mo, pd, run):
+def _(mo, run, score_frame):
     """Score table."""
     _table = (
         None
         if run is None or not run.groups
         else mo.ui.table(
-            pd.DataFrame(
-                [
-                    {
-                        "Group": g.label,
-                        "Weight": g.nominal_weight,
-                        "Effective weight": round(g.effective_weight, 1),
-                        "Points": round(g.points, 1),
-                        "Status": g.state,
-                    }
-                    for g in run.groups
-                ]
-            ),
+            score_frame(run),
             selection=None,
+            show_data_types=False,
+            wrapped_columns=["Status"],
         )
     )
     _table  # noqa: B018

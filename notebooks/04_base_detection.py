@@ -36,25 +36,12 @@ def _():
     )
 
     # Import base detection modules
-    try:
-        from screener.features.base_windows import enumerate_base_windows
+    from screener.features.base_windows import enumerate_base_windows
+    from screener.features.trend_ma import sma
 
-        base_windows_available = True
-    except ImportError:
-        base_windows_available = False
-        enumerate_base_windows = None
-
-    try:
-        from screener.features.trend_ma import sma
-
-        trend_ma_available = True
-    except ImportError:
-        trend_ma_available = False
-        sma = None
     return (
         DEFAULT_DEMO_TICKER,
         add_synthetic_watermark,
-        base_windows_available,
         date,
         enumerate_base_windows,
         get_demo_ticker_suggestions,
@@ -64,7 +51,6 @@ def _():
         plt,
         sma,
         timedelta,
-        trend_ma_available,
         validate_ticker,
     )
 
@@ -170,14 +156,9 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(base_windows_available, enumerate_base_windows, validation_error, weekly_df):
+def _(enumerate_base_windows, validation_error, weekly_df):
     """Enumerate base windows."""
-    if (
-        validation_error
-        or weekly_df is None
-        or weekly_df.empty
-        or not base_windows_available
-    ):
+    if validation_error or weekly_df is None or weekly_df.empty:
         base_windows = None
     else:
         # Prepare arrays for base window detection (single ticker, shape: (1, n_weeks))
@@ -196,14 +177,9 @@ def _(base_windows_available, enumerate_base_windows, validation_error, weekly_d
 
 
 @app.cell
-def _(sma, trend_ma_available, validation_error, weekly_df):
+def _(sma, validation_error, weekly_df):
     """Calculate 30-week MA."""
-    if (
-        validation_error
-        or weekly_df is None
-        or weekly_df.empty
-        or not trend_ma_available
-    ):
+    if validation_error or weekly_df is None or weekly_df.empty:
         ma_30w = None
     else:
         # Prepare close array for MA calculation (shape: (1, n_weeks))
@@ -218,24 +194,14 @@ def _(sma, trend_ma_available, validation_error, weekly_df):
 
 
 @app.cell
-def _(base_windows_available, mo, trend_ma_available, validation_error, weekly_df):
-    """Check for insufficient data or missing modules."""
+def _(mo, validation_error, weekly_df):
+    """Check for insufficient data."""
     _msg = None
-    if not validation_error:
-        if not base_windows_available:
-            _msg = mo.callout(
-                "Base windows module not available - cannot detect bases", kind="warn"
-            )
-        elif not trend_ma_available:
-            _msg = mo.callout(
-                "Trend MA module not available - cannot calculate 30-week MA",
-                kind="warn",
-            )
-        elif weekly_df is None or len(weekly_df) < 13:
-            _msg = mo.callout(
-                "Insufficient data for base detection (need at least 13 weeks)",
-                kind="warn",
-            )
+    if not validation_error and (weekly_df is None or len(weekly_df) < 13):
+        _msg = mo.callout(
+            "Insufficient data for base detection (need at least 13 weeks)",
+            kind="warn",
+        )
     _msg  # noqa: B018
 
 

@@ -62,28 +62,28 @@ def load_ticker_data(
     if snapshot_path.exists():
         try:
             df = pd.read_parquet(snapshot_path)
-            
+
             # Convert string dates to pd.Timestamp for comparison
             if isinstance(start_date, str):
                 start_ts = pd.to_datetime(start_date)
             else:
                 start_ts = pd.to_datetime(start_date)
-            
+
             if isinstance(end_date, str):
                 end_ts = pd.to_datetime(end_date)
             else:
                 end_ts = pd.to_datetime(end_date)
-            
+
             # Localize timestamps to match DataFrame index timezone if needed
             if df.index.tz is not None:
                 if start_ts.tz is None:
                     start_ts = start_ts.tz_localize(df.index.tz)
                 if end_ts.tz is None:
                     end_ts = end_ts.tz_localize(df.index.tz)
-            
+
             # Filter by date range
             df = df[(df.index >= start_ts) & (df.index <= end_ts)]
-            
+
             df.attrs["synthetic"] = False
             return df
         except (FileNotFoundError, OSError, ValueError):
