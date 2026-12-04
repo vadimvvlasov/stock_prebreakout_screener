@@ -39,7 +39,7 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 10. Implement full screener demonstration notebook (07)  
   Create `notebooks/07_full_screener_demo.py`. Widget: `mo.ui.text()` for ticker. Import from `src/screener/filters/` and `src/screener/features/score`. Evaluate all five filters (price/liquidity, prior impulse, rising lows, benchmark outperformance, RS line). Display: (1) filter results table (Filter Name, Pass/Fail, Reason), (2) score breakdown table (Feature Group, Points, Max Points, Total out of 100), (3) annotated weekly chart with base window (shaded), resistance level (horizontal line), swing lows (green points), RS indicator. When filter fails, show which criterion failed.
 
-- [ ] 11. Implement multi-stock comparison notebook (08)  
+- [x] 11. Implement multi-stock comparison notebook (08)  
   Create `notebooks/08_multi_stock_comparison.py`. Widget: `mo.ui.text()` for comma-separated ticker list (max 10, show warning if exceeded). Display: (1) comparison table with columns: Ticker, Prior Impulse, Rising Lows, Base Quality, RS Line, Proximity, Volume, Total Score, Status; sorted by Total Score descending; failed tickers show score 0 with "Failed" status. (2) Small multiple chart grid (one weekly chart per ticker, 2×5 or 3×4 layout) with ticker labels. Use matplotlib subplots.
 
 - [ ] 12. Write integration tests for notebook structure  
