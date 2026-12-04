@@ -120,3 +120,24 @@ def test_state_labels(run: ScreenerRun) -> None:
     assert pre.state_label == "Pre-breakout"
     watch = replace(run, state=CandidateState.BREAKOUT_WATCH)
     assert watch.state_label == "Breakout watch"
+
+
+def test_as_of_truncates_stock_and_benchmarks(frames: dict[str, pd.DataFrame]) -> None:
+    bench = {"spy": frames["SPY"], "sector": frames["XLK"], "industry": None}
+    cutoff = frames["AAA"].index[-300].date()
+    result = run_screener("AAA", frames["AAA"], bench, as_of=cutoff)
+    assert result.weekly.index[-1].date() <= cutoff
+    assert (
+        result.daily_close
+        == frames["AAA"].loc[: pd.Timestamp(cutoff)]["Close"].iloc[-1]
+    )
+
+
+def test_as_of_before_first_bar_reports_no_data(
+    frames: dict[str, pd.DataFrame],
+) -> None:
+    result = run_screener(
+        "AAA", frames["AAA"], {}, as_of=pd.Timestamp("1990-01-01").date()
+    )
+    assert result.state is None
+    assert "No daily data on or before" in result.notes[0]

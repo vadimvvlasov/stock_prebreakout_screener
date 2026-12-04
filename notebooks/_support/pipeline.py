@@ -17,6 +17,7 @@ so the run only returns ``Pre-breakout`` or ``Breakout watch``.
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -461,12 +462,25 @@ def _empty_run(ticker: str, synthetic: bool, why: str) -> ScreenerRun:
     )
 
 
+def _up_to(frame: pd.DataFrame, as_of: dt.date | None) -> pd.DataFrame:
+    """Bars on or before ``as_of`` (a tz-naive frame), attrs preserved."""
+    if as_of is None:
+        return frame
+    out = frame.loc[: pd.Timestamp(as_of)]
+    out.attrs = dict(frame.attrs)
+    return out
+
+
 def run_screener(
     ticker: str,
     daily: pd.DataFrame,
     benchmarks: Mapping[str, pd.DataFrame | None],
+    as_of: dt.date | None = None,
 ) -> ScreenerRun:
     """Screen one ticker. ``benchmarks`` maps spy/sector/industry to daily bars.
+
+    With ``as_of`` only bars up to that date are used, for the stock and every
+    benchmark, which reproduces what the screener saw on that day.
 
     A benchmark that is missing, or does not cover every stock week, is treated
     as unavailable (and reported in ``notes``), never filled.
@@ -474,7 +488,9 @@ def run_screener(
     synthetic = bool(daily.attrs.get("synthetic", False))
     if daily.empty:
         return _empty_run(ticker, synthetic, "No daily data")
-    daily = _naive(daily.sort_index())
+    daily = _up_to(_naive(daily.sort_index()), as_of)
+    if daily.empty:
+        return _empty_run(ticker, synthetic, f"No daily data on or before {as_of}")
     weekly = to_weekly(daily)
     if len(weekly) < 13:
         return _empty_run(
@@ -493,7 +509,7 @@ def run_screener(
         if frame is None or frame.empty:
             notes.append(f"{name}: no data, treated as unavailable")
             continue
-        frame = _naive(frame.sort_index())
+        frame = _up_to(_naive(frame.sort_index()), as_of)
         weekly_b = to_weekly(frame)
         close_d = _aligned(frame["Close"], daily.index)
         close_w = _aligned(weekly_b["Close"], weekly.index)
