@@ -73,8 +73,6 @@ def _():
 
     # Import helpers
     from helpers import (
-        DEFAULT_DEMO_TICKER,
-        add_synthetic_watermark,
         get_demo_ticker_suggestions,
         load_ticker_data,
         validate_ticker,
@@ -150,7 +148,7 @@ def _(mo, ticker_list, ticker_list_input):
                 kind="info",
             )
 
-    _msg
+    return (_msg,)
 
 
 @app.cell
@@ -165,7 +163,7 @@ def _(mo, ticker_validation_errors):
             kind="danger",
         )
 
-    _msg
+    return (_msg,)
 
 
 @app.cell
@@ -187,7 +185,7 @@ def _(
             try:
                 _d = load_ticker_data(_t, _start, _end)
                 ticker_data_map[_t] = _d
-            except Exception as _e:
+            except (ImportError, ValueError, FileNotFoundError) as _e:
                 # Skip tickers that fail to load
                 print(f"Error loading {_t}: {_e}")
                 ticker_data_map[_t] = None
@@ -211,7 +209,7 @@ def _(mo, ticker_data_map):
             kind="warn",
         )
 
-    _msg
+    return (_msg,)
 
 
 @app.cell
@@ -425,7 +423,7 @@ def _(
     chart_data = {}  # Store visualization data for charts
 
     if not ticker_validation_errors:
-        for _ticker in ticker_data_map.keys():
+        for _ticker in ticker_data_map:
             # Initialize result dict
             _result = {
                 "Ticker": _ticker,
@@ -651,32 +649,50 @@ def _(
                 _score_result = score_candidate(_score_inputs)
 
                 # Map score groups directly from score result
-                _result["RS"] = round(_score_result.points.get("relative_strength", 0), 1)
-                _result["Base"] = round(_score_result.points.get("base_structure", 0), 1)
-                _result["Position"] = round(_score_result.points.get("price_position", 0), 1)
-                _result["Volume"] = round(_score_result.points.get("volume_behaviour", 0), 1)
-                _result["Volatility"] = round(_score_result.points.get("volatility_pullback", 0), 1)
-                _result["Resilience"] = round(_score_result.points.get("resilience", 0), 1)
+                _result["RS"] = round(
+                    _score_result.points.get("relative_strength", 0), 1
+                )
+                _result["Base"] = round(
+                    _score_result.points.get("base_structure", 0), 1
+                )
+                _result["Position"] = round(
+                    _score_result.points.get("price_position", 0), 1
+                )
+                _result["Volume"] = round(
+                    _score_result.points.get("volume_behaviour", 0), 1
+                )
+                _result["Volatility"] = round(
+                    _score_result.points.get("volatility_pullback", 0), 1
+                )
+                _result["Resilience"] = round(
+                    _score_result.points.get("resilience", 0), 1
+                )
                 _result["Total Score"] = round(_score_result.total, 1)
-                
+
                 # Mark status based on whether all mandatory filters passed
                 if _all_passed:
                     _result["Status"] = "✅ Pass"
                 else:
                     _result["Status"] = "⚠️ Partial"
-                    _result["Failed Filters"] = ", ".join(_failed_filters) if _failed_filters else "Unknown"
+                    _result["Failed Filters"] = (
+                        ", ".join(_failed_filters) if _failed_filters else "Unknown"
+                    )
             else:
                 _result["Status"] = "❌ Failed"
                 _result["Total Score"] = 0
-                _result["Failed Filters"] = ", ".join(_failed_filters) if _failed_filters else "Unknown"
+                _result["Failed Filters"] = (
+                    ", ".join(_failed_filters) if _failed_filters else "Unknown"
+                )
 
             # Store chart visualization data for this ticker
             chart_data[_ticker] = {
                 "base_start_idx": _base_start_idx,
                 "base_depth": _base_depth,
-                "swings": detect_swing_points(_high_arr, _low_arr) if modules_available.get("swing_points", False) else None,
+                "swings": detect_swing_points(_high_arr, _low_arr)
+                if modules_available.get("swing_points", False)
+                else None,
             }
-        
+
             comparison_results.append(_result)
     return chart_data, comparison_results
 
@@ -710,7 +726,7 @@ def _(comparison_results, mo, pd):
             label="Multi-Stock Comparison (sorted by Total Score)",
         )
 
-    _output
+    return (_output,)
 
 
 @app.cell
@@ -780,12 +796,17 @@ def _(
                 _highs = _weekly_df["High"].values
                 _lows = _weekly_df["Low"].values
                 _closes = _weekly_df["Close"].values
-            
+
                 # Plot OHLC as high-low lines
                 for _i in range(len(_weekly_df)):
-                    _ax.plot([_dates[_i], _dates[_i]], [_lows[_i], _highs[_i]], 
-                            color="gray", linewidth=0.5, alpha=0.5)
-            
+                    _ax.plot(
+                        [_dates[_i], _dates[_i]],
+                        [_lows[_i], _highs[_i]],
+                        color="gray",
+                        linewidth=0.5,
+                        alpha=0.5,
+                    )
+
                 # Plot close prices
                 _ax.plot(_dates, _closes, linewidth=1.5, color="blue")
 
@@ -794,47 +815,81 @@ def _(
                 _base_start_idx = _ticker_chart_data.get("base_start_idx")
                 _base_depth = _ticker_chart_data.get("base_depth")
                 _swings = _ticker_chart_data.get("swings")
-            
+
                 # Plot base window if available
-                if _base_start_idx is not None and _base_start_idx >= 0 and _base_start_idx < len(_dates):
+                if (
+                    _base_start_idx is not None
+                    and _base_start_idx >= 0
+                    and _base_start_idx < len(_dates)
+                ):
                     _base_start_date = _dates[_base_start_idx]
                     _base_end_date = _dates[-1]
-                    _ax.axvspan(_base_start_date, _base_end_date, 
-                               alpha=0.2, color="gold", zorder=1)
-                
+                    _ax.axvspan(
+                        _base_start_date,
+                        _base_end_date,
+                        alpha=0.2,
+                        color="gold",
+                        zorder=1,
+                    )
+
                     # Add depth annotation
                     if _base_depth is not None:
-                        _mid_date = _base_start_date + (_base_end_date - _base_start_date) / 2
-                        _mid_price = (_highs[_base_start_idx:].max() + _lows[_base_start_idx:].min()) / 2
+                        _mid_date = (
+                            _base_start_date + (_base_end_date - _base_start_date) / 2
+                        )
+                        _mid_price = (
+                            _highs[_base_start_idx:].max()
+                            + _lows[_base_start_idx:].min()
+                        ) / 2
                         _ax.annotate(
-                            f"{_base_depth*100:.1f}%",
+                            f"{_base_depth * 100:.1f}%",
                             xy=(_mid_date, _mid_price),
                             fontsize=7,
                             ha="center",
                             va="center",
-                            bbox=dict(boxstyle="round,pad=0.2", facecolor="white", alpha=0.7),
+                            bbox={
+                                "boxstyle": "round,pad=0.2",
+                                "facecolor": "white",
+                                "alpha": 0.7,
+                            },
                             zorder=4,
                         )
-            
+
                 # Plot swing points if available
                 if _swings is not None:
                     _ticker_mask = _swings.ticker == 0
-                
+
                     # Plot swing highs (red triangles down)
                     _high_mask = _swings.kind == KIND_HIGH
                     _swing_high_indices = _swings.extreme_idx[_ticker_mask & _high_mask]
                     _swing_high_prices = _swings.price[_ticker_mask & _high_mask]
-                    for _sh_idx, _sh_price in zip(_swing_high_indices, _swing_high_prices):
+                    for _sh_idx, _sh_price in zip(
+                        _swing_high_indices, _swing_high_prices
+                    ):
                         if 0 <= _sh_idx < len(_dates):
-                            _ax.plot(_dates[_sh_idx], _sh_price, 'rv', markersize=4, alpha=0.6)
-                
+                            _ax.plot(
+                                _dates[_sh_idx],
+                                _sh_price,
+                                "rv",
+                                markersize=4,
+                                alpha=0.6,
+                            )
+
                     # Plot swing lows (green triangles up)
                     _low_mask = _swings.kind == KIND_LOW
                     _swing_low_indices = _swings.extreme_idx[_ticker_mask & _low_mask]
                     _swing_low_prices = _swings.price[_ticker_mask & _low_mask]
-                    for _sl_idx, _sl_price in zip(_swing_low_indices, _swing_low_prices):
+                    for _sl_idx, _sl_price in zip(
+                        _swing_low_indices, _swing_low_prices
+                    ):
                         if 0 <= _sl_idx < len(_dates):
-                            _ax.plot(_dates[_sl_idx], _sl_price, 'g^', markersize=4, alpha=0.6)
+                            _ax.plot(
+                                _dates[_sl_idx],
+                                _sl_price,
+                                "g^",
+                                markersize=4,
+                                alpha=0.6,
+                            )
 
                 # Add title with ticker and score
                 _total_score = _result["Total Score"]
@@ -889,7 +944,7 @@ def _(
 
         plt.tight_layout()
 
-    _fig
+    return (_fig,)
 
 
 @app.cell

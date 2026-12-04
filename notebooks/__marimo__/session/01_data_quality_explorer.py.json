@@ -13,148 +13,78 @@
     },
     {
       "id": "MJUe",
-      "code_hash": "88346bbeaf3b89b860d8b016ec5c7b88",
+      "code_hash": "f33c6ed06edf1f76227a7100f1cf6a26",
       "outputs": [],
       "console": []
     },
     {
       "id": "vblA",
       "code_hash": "ca4c5c54f9c84d529ee00e2e282e8f71",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><strong>Select Ticker:</strong> <marimo-ui-element object-id='vblA-0' random-id='927033e3-0414-d9ab-4af5-6d48155cc5bc'><marimo-text data-initial-value='&quot;NVDA&quot;' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eTicker Symbol&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-placeholder='&quot;e.g., NVDA, AAPL, MSFT, TSLA, GOOGL&quot;' data-kind='&quot;text&quot;' data-full-width='false' data-disabled='false' data-debounce='true'></marimo-text></marimo-ui-element></span></span>"
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
       "id": "bkHC",
       "code_hash": "3a7e560592ad632f91364088745619bd",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
       "id": "lEQa",
-      "code_hash": "b3ccba479bf7429d1ce640c8c3e77943",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "code_hash": "83ef1733f304d9a47dbf2158b6f24e1e",
+      "outputs": [],
       "console": []
     },
     {
       "id": "PKri",
       "code_hash": "6ce843ad4577eb9ab82a89bbe8c4cd3c",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
       "id": "Xref",
-      "code_hash": "00fde73b0833a1bed5797c110974aefc",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/html": "<marimo-callout-output data-html='&quot;&#92;u003cspan&#92;u003eUsing synthetic data - real market data not available&#92;u003c/span&#92;u003e&quot;' data-kind='&quot;warn&quot;'></marimo-callout-output>"
-          }
-        }
-      ],
+      "code_hash": "3638c048f08ffd46c164215ee9723909",
+      "outputs": [],
       "console": []
     },
     {
       "id": "SFPL",
       "code_hash": "1f84a7ae9af27a57a911ad392ccb420a",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
       "id": "BYtC",
-      "code_hash": "5da18633bbefbd92466b2be9201768fa",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"coverage-metrics\\\">Coverage Metrics</h2></span>\", \"text/html:<marimo-ui-element object-id='BYtC-0' random-id='b5c7dc9f-e915-1698-a6e1-a1b4396ea429'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Metric&#92;&quot;:&#92;&quot;First Date&#92;&quot;,&#92;&quot;Value&#92;&quot;:&#92;&quot;2016-12-06&#92;&quot;},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Last Date&#92;&quot;,&#92;&quot;Value&#92;&quot;:&#92;&quot;2026-08-03&#92;&quot;},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Expected Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:2435},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Present Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:2520},{&#92;&quot;Metric&#92;&quot;:&#92;&quot;Missing Sessions&#92;&quot;,&#92;&quot;Value&#92;&quot;:0}&#93;&quot;' data-total-rows='5' data-total-columns='2' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Metric&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Value&quot;,&#91;&quot;string&quot;,&quot;object&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
-          }
-        }
-      ],
+      "code_hash": "7554f6b6263598be31bb799fa50eb25f",
+      "outputs": [],
       "console": []
     },
     {
       "id": "RGSE",
-      "code_hash": "254aa8348ac96e87ebc729d156aceea8",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "code_hash": "403a304956c03783a8ac1162ebea9520",
+      "outputs": [],
       "console": []
     },
     {
       "id": "Kclp",
-      "code_hash": "983a6c9d4bd646b487241410034010fd",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "application/json": "[\"text/markdown:<span class=\\\"markdown prose dark:prose-invert contents\\\"><h2 id=\\\"bar-quality-status\\\">Bar Quality Status</h2></span>\", \"text/html:<marimo-ui-element object-id='Kclp-0' random-id='c6042ef4-dee1-b0fa-42d5-9b3c34714430'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Status&#92;&quot;:&#92;&quot;Valid&#92;&quot;,&#92;&quot;Count&#92;&quot;:2426},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Provisional&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Stale&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Missing&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Revised&#92;&quot;,&#92;&quot;Count&#92;&quot;:0},{&#92;&quot;Status&#92;&quot;:&#92;&quot;Invalid&#92;&quot;,&#92;&quot;Count&#92;&quot;:94}&#93;&quot;' data-total-rows='6' data-total-columns='2' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Status&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;Count&quot;,&#91;&quot;integer&quot;,&quot;int64&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='true' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>\"]"
-          }
-        }
-      ],
+      "code_hash": "46e61bbee7a61807a57ac469834aa75c",
+      "outputs": [],
       "console": []
     },
     {
       "id": "emfo",
-      "code_hash": "1c1c3b33bbdf110fa39c72745ce6f5a6",
+      "code_hash": "8cb031e15ac26869fbdefe3843120615",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "fcad95d60c0053f2652e2a2e04daee55",
       "outputs": [
         {
           "type": "data",
           "data": {
             "text/plain": ""
-          }
-        }
-      ],
-      "console": []
-    },
-    {
-      "id": "Hstk",
-      "code_hash": "110a17890d8c6d8a8de1aa396bf9c830",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"corporate-actions\">Corporate Actions</h2>\n<span class=\"paragraph\">No corporate actions found for this ticker.</span></span>"
           }
         }
       ],
@@ -162,15 +92,8 @@
     },
     {
       "id": "nWHF",
-      "code_hash": "59a0fce4d4e0b8bca9c45129e1ab6ce6",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
+      "code_hash": "913a6e012a08114c7b6fb9e0b80107db",
+      "outputs": [],
       "console": []
     }
   ]

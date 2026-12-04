@@ -240,9 +240,9 @@ def _():
 
     try:
         from src.screener.features.swing_points import (
-            detect_swing_points,
-            KIND_LOW,
             KIND_HIGH,
+            KIND_LOW,
+            detect_swing_points,
         )
 
         modules_available["swing_points"] = True
@@ -446,7 +446,6 @@ def _(
                 valid_indices = np.where(valid_mask)[0]
                 selected_base_idx = valid_indices[-1] if len(valid_indices) > 0 else 0
             base_start_idx = int(bases.start_idx[0, selected_base_idx])
-            base_length = int(bases.lengths[selected_base_idx])
 
             # Detect prior impulse
             prior_impulse_result = detect_prior_impulse(
@@ -819,7 +818,7 @@ def _(filter_results, mo, pd, validation_error):
             label="Filter Results",
         )
 
-    _output
+    return (_output,)
 
 
 @app.cell
@@ -851,7 +850,7 @@ def _(filter_results, mo):
                 kind="success",
             )
 
-    _msg
+    return (_msg,)
 
 
 @app.cell
@@ -887,7 +886,7 @@ def _(
     """Calculate score using score_candidate."""
     # Import score module
     try:
-        from src.screener.features.score import score_candidate, ScoreInputs
+        from src.screener.features.score import ScoreInputs, score_candidate
 
         score_available = True
     except ImportError:
@@ -945,7 +944,7 @@ def _(
             "resilience": "Resilience",
         }
 
-        for group_key in score_result.points.keys():
+        for group_key in score_result.points:
             points = score_result.points[group_key]
             max_points = score_result.weights[group_key]
             group_display = group_names.get(group_key, group_key)
@@ -1020,7 +1019,7 @@ def _(mo, pd, score_breakdown, score_result):
                 ]
             )
 
-    _output
+    return (_output,)
 
 
 @app.cell
@@ -1050,6 +1049,7 @@ def _(
     is_synthetic,
     modules_available,
     np,
+    pd,
     plt,
     swings,
     ticker,
@@ -1235,7 +1235,7 @@ def _(
         if is_synthetic:
             add_synthetic_watermark(_fig)
 
-    _fig
+    return (_fig,)
 
 
 @app.cell

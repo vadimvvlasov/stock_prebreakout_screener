@@ -343,15 +343,12 @@ def _(
             if _is_selected:
                 color = "gold"
                 alpha = 0.4
-                label = f"Selected Base ({_length}w, {_depth*100:.1f}% depth)"
             elif _is_eligible:
                 color = "blue"
                 alpha = 0.2
-                label = None  # Don't add separate legend entries for each
             else:
                 color = "lightgray"
                 alpha = 0.15
-                label = None
 
             # Shade the base window region
             _start_date = dates[_start_idx]
@@ -372,12 +369,16 @@ def _(
                 _mid_price = (highs[_start_idx:].max() + lows[_start_idx:].min()) / 2
 
                 ax.annotate(
-                    f"{_depth*100:.1f}%",
+                    f"{_depth * 100:.1f}%",
                     xy=(_mid_date, _mid_price),
                     fontsize=9,
                     ha="center",
                     va="center",
-                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.7),
+                    bbox={
+                        "boxstyle": "round,pad=0.3",
+                        "facecolor": "white",
+                        "alpha": 0.7,
+                    },
                     zorder=4,
                 )
 
@@ -414,7 +415,7 @@ def _(
                 Patch(
                     facecolor="gold",
                     alpha=0.4,
-                    label=f"Selected Base ({_sel_length}w, {_sel_depth*100:.1f}%)",
+                    label=f"Selected Base ({_sel_length}w, {_sel_depth * 100:.1f}%)",
                 )
             )
 
@@ -489,7 +490,7 @@ def _(base_windows, mo, np, ticker, validation_error, weekly_df):
             stats_md += f"""
         ### Selected Base (Longest Eligible)
         - **Length**: {_selected_length} weeks
-        - **Depth**: {_selected_depth*100:.2f}%
+        - **Depth**: {_selected_depth * 100:.2f}%
         - **Highest High**: ${_selected_hh:.2f}
         - **Lowest Low**: ${_selected_ll:.2f}
         - **Start week**: {_selected_start} (0-indexed from beginning)

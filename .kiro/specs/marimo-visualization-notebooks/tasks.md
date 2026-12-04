@@ -45,10 +45,10 @@ Eight interactive marimo notebooks visualize the stock pre-breakout screener sys
 - [x] 12. Write integration tests for notebook structure  
   Create `tests/notebooks/test_notebook_execution.py`. Verify: (1) all 8 notebook files exist, (2) each notebook parses as valid Python (`ast.parse()`), (3) each imports marimo, (4) notebooks import from `src/screener/` modules, (5) notebooks import from `notebooks/helpers`. Parameterize tests over all 8 filenames. Do NOT execute notebooks (requires marimo runtime), only verify structure.
 
-- [~] 13. Complete manual testing checklist  
+- [x] 13. Complete manual testing checklist  
   Create `notebooks/TESTING_CHECKLIST.md` with checklist for each of 8 notebooks: (1) opens without errors (`uv run marimo edit`), (2) UI widgets respond within 3 seconds, (3) works with synthetic data (no network, no `data/`), (4) invalid inputs show user-friendly errors, (5) charts display correct data with labels/colors, (6) synthetic warning appears when applicable. Execute each item manually, document pass/fail/notes. All notebooks must pass execution, UI responsiveness, and synthetic data tests.
 
-- [~] 14. Verify ruff linting compliance  
+- [x] 14. Verify ruff linting compliance  
   Run `uv run ruff check notebooks/` and fix errors. Update `notebooks/helpers.py` and all 8 notebooks to pass ruff. Fix: unused imports, line length violations, import order. Exit status must be 0.
 
 ## Task Dependency Graph

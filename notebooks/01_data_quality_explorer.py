@@ -60,11 +60,7 @@ def _():
     try:
         from src.screener.calendars.nyse import NyseCalendar
         from src.screener.data.bar_quality import BarQualityChecker
-        from src.screener.data.quality_report import (
-            CoverageCalculator,
-            TickerQuality,
-            empty_status_counts,
-        )
+        from src.screener.data.quality_report import empty_status_counts
 
         quality_available = True
     except ImportError:
@@ -72,8 +68,6 @@ def _():
         NyseCalendar = None
         BarQualityChecker = None
         empty_status_counts = None
-        CoverageCalculator = None
-        TickerQuality = None
 
     try:
         from src.screener.data.corporate_actions import CorporateActionsStore
@@ -130,7 +124,7 @@ def _(mo, validation_error):
     _msg = None
     if validation_error:
         _msg = mo.callout(validation_error, kind="danger")
-    _msg
+    return (_msg,)
 
 
 @app.cell
@@ -162,7 +156,7 @@ def _(is_synthetic, mo, validation_error):
         _msg = mo.callout(
             "Using synthetic data - real market data not available", kind="warn"
         )
-    _msg
+    return (_msg,)
 
 
 @app.cell
@@ -223,7 +217,7 @@ def _(coverage_metrics, mo, pd, validation_error):
             mo.md("## Coverage Metrics"),
             mo.ui.table(metrics_df, selection=None),
         ]
-    _output
+    return (_output,)
 
 
 @app.cell
@@ -263,7 +257,7 @@ def _(
                 # Classes not available
                 raise ImportError("Quality modules not available")
 
-        except Exception:
+        except ImportError:
             # Fallback: create simple status counts
             status_counts = {
                 "valid": len(df),
@@ -298,7 +292,7 @@ def _(mo, pd, quality_available, status_counts, validation_error):
                 mo.md("## Bar Quality Status"),
                 mo.ui.table(status_df, selection=None),
             ]
-    _result
+    return (_result,)
 
 
 @app.cell
@@ -333,7 +327,7 @@ def _(
             else:
                 actions_df = all_actions
 
-        except Exception:
+        except ImportError:
             actions_df = None
     return (actions_df,)
 
@@ -367,7 +361,7 @@ def _(actions_df, corporate_actions_available, mo, validation_error):
                 mo.md("## Corporate Actions"),
                 mo.ui.table(display_df, selection=None),
             ]
-    _result
+    return (_result,)
 
 
 @app.cell
@@ -419,7 +413,7 @@ def _(actions_df, corporate_actions_available, plt, validation_error):
         plt.tight_layout()
 
     # Return figure for display
-    _fig
+    return (_fig,)
 
 
 if __name__ == "__main__":

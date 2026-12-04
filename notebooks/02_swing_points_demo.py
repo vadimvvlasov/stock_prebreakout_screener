@@ -46,8 +46,6 @@ def _():
 
     import marimo as mo
     import matplotlib.pyplot as plt
-    import numpy as np
-    import pandas as pd
 
     # Setup path: add parent directory to allow src imports when running from notebooks/
     project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()

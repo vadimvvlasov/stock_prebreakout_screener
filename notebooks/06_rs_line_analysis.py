@@ -51,7 +51,6 @@ def _():
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
-    import pandas as pd
 
     # Setup path: add parent directory to allow src imports when running from notebooks/
     project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
@@ -327,9 +326,7 @@ def _(benchmark, mo, np, rs_result, validation_error):
             distance_pct = comp.distance * 100 if comp.distance is not None else None
 
             # Format metrics
-            distance_str = (
-                f"{distance_pct:.2f}%" if distance_pct is not None else "N/A"
-            )
+            distance_str = f"{distance_pct:.2f}%" if distance_pct is not None else "N/A"
             slope_str = (
                 f"{slope_degrees:.2f}° ({slope_pct_per_week:+.4f}% per week)"
                 if slope_degrees is not None
@@ -362,7 +359,9 @@ def _(benchmark, mo, np, rs_result, validation_error):
                 """
             )
         else:
-            _output = mo.callout(f"Benchmark {benchmark} not found in results", kind="warn")
+            _output = mo.callout(
+                f"Benchmark {benchmark} not found in results", kind="warn"
+            )
     _output  # noqa: B018
 
 
@@ -393,14 +392,26 @@ def _(
 
         # Top panel: Ticker price chart
         dates = ticker_weekly.index
-        ax1.plot(dates, ticker_weekly["Close"], label=f"{ticker} Price", color="blue", linewidth=2)
+        ax1.plot(
+            dates,
+            ticker_weekly["Close"],
+            label=f"{ticker} Price",
+            color="blue",
+            linewidth=2,
+        )
         ax1.set_ylabel("Price ($)", fontsize=12, fontweight="bold")
         ax1.set_title(f"{ticker} Price Chart", fontsize=14, weight="bold")
         ax1.grid(True, alpha=0.3)
         ax1.legend(loc="upper left")
 
         # Bottom panel: RS line with 10-week MA
-        ax2.plot(dates, rs_line, label=f"RS Line ({ticker}/{benchmark})", color="purple", linewidth=2)
+        ax2.plot(
+            dates,
+            rs_line,
+            label=f"RS Line ({ticker}/{benchmark})",
+            color="purple",
+            linewidth=2,
+        )
         ax2.plot(
             dates,
             rs_ma_10,
@@ -422,7 +433,14 @@ def _(
             )
 
         # Highlight current RS level
-        ax2.plot(dates[-1], rs_line.iloc[-1], "ro", markersize=10, label="Current RS", zorder=5)
+        ax2.plot(
+            dates[-1],
+            rs_line.iloc[-1],
+            "ro",
+            markersize=10,
+            label="Current RS",
+            zorder=5,
+        )
 
         ax2.set_xlabel("Date", fontsize=12, fontweight="bold")
         ax2.set_ylabel("RS Ratio", fontsize=12, fontweight="bold")
