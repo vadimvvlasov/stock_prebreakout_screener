@@ -30,7 +30,7 @@ def _(mo):
         Complete analysis of a stock using all filters and scoring features.
 
         **Five Mandatory Filters:**
-        1. **Price/Liquidity**: Minimum price ($5) and trading volume ($10M avg)
+        1. **Price/Liquidity**: Minimum price (\$5) and trading volume (\$10M avg)
         2. **Prior Impulse**: Strong upward move (≥30% gain) in 13-26 weeks before base
         3. **Rising Lows**: Pattern of higher swing lows within the base
         4. **Benchmark Outperformance**: Outperforms market/sector over multiple horizons
@@ -86,10 +86,8 @@ def _():
         load_ticker_data,
         mo,
         np,
-        plt,
         pd,
-        project_root,
-        sys,
+        plt,
         timedelta,
         validate_ticker,
     )
@@ -137,8 +135,7 @@ def _(date, load_ticker_data, ticker, timedelta, validation_error):
 
         ticker_df = load_ticker_data(ticker, start_date, end_date)
         is_synthetic = ticker_df.attrs.get("synthetic", False)
-
-    return ticker_df, is_synthetic, start_date, end_date
+    return is_synthetic, ticker_df
 
 
 @app.cell
@@ -163,7 +160,7 @@ def _(mo, ticker_df, validation_error):
 
 
 @app.cell
-def _(pd, ticker_df, validation_error):
+def _(ticker_df, validation_error):
     """Resample to weekly data."""
     if validation_error or ticker_df is None or len(ticker_df) < 100:
         weekly_df = None
@@ -180,7 +177,6 @@ def _(pd, ticker_df, validation_error):
         )
         # Remove any rows with NaN
         weekly_df = weekly_df.dropna()
-
     return (weekly_df,)
 
 
@@ -265,8 +261,9 @@ def _():
     except ImportError:
         find_resistance = None
         modules_available["resistance"] = False
-
     return (
+        KIND_HIGH,
+        KIND_LOW,
         atr,
         benchmark_outperformance,
         check_rising_lows,
@@ -281,7 +278,7 @@ def _():
 
 
 @app.cell
-def _(modules_available, mo):
+def _(mo, modules_available):
     """Display module availability status."""
     unavailable = [k for k, v in modules_available.items() if not v]
 
@@ -296,13 +293,7 @@ def _(modules_available, mo):
 
 
 @app.cell
-def _(
-    date,
-    load_ticker_data,
-    modules_available,
-    timedelta,
-    validation_error,
-):
+def _(date, load_ticker_data, modules_available, timedelta, validation_error):
     """Load benchmark data for RS line and outperformance."""
     if validation_error or not modules_available.get("rs_line", False):
         spy_df = None
@@ -313,12 +304,11 @@ def _(
 
         spy_df = load_ticker_data("SPY", start_date_bench, end_date_bench)
         xlk_df = load_ticker_data("XLK", start_date_bench, end_date_bench)
-
-    return spy_df, xlk_df, start_date_bench, end_date_bench
+    return spy_df, xlk_df
 
 
 @app.cell
-def _(pd, spy_df, validation_error, xlk_df):
+def _(spy_df, validation_error, xlk_df):
     """Resample benchmarks to weekly."""
     if validation_error or spy_df is None:
         spy_weekly = None
@@ -345,12 +335,17 @@ def _(pd, spy_df, validation_error, xlk_df):
             }
         )
         xlk_weekly = xlk_weekly.dropna()
-
     return spy_weekly, xlk_weekly
 
 
 @app.cell
-def _(modules_available, pd, ticker_df, validation_error):
+def _(
+    modules_available,
+    pd,
+    price_liquidity_filter,
+    ticker_df,
+    validation_error,
+):
     """Evaluate Filter 1: Price/Liquidity."""
     filter_results = []
 
@@ -398,15 +393,7 @@ def _(modules_available, pd, ticker_df, validation_error):
             "Reason": price_liq_reason,
         }
     )
-
-    return (
-        close_df,
-        filter_results,
-        price_liq_pass,
-        price_liq_reason,
-        result,
-        volume_df,
-    )
+    return (filter_results,)
 
 
 @app.cell
@@ -494,26 +481,23 @@ def _(
             "Reason": prior_impulse_reason,
         }
     )
-
     return (
         base_start_idx,
         bases,
         close_arr,
-        gain_pct,
+        eligible_indices,
+        eligible_mask,
         high_arr,
-        is_qualified,
         low_arr,
-        prior_impulse_pass,
-        prior_impulse_reason,
-        prior_impulse_result,
+        selected_base_idx,
     )
 
 
 @app.cell
 def _(
+    KIND_LOW,
     atr,
     base_start_idx,
-    bases,
     check_rising_lows,
     close_arr,
     detect_swing_points,
@@ -600,22 +584,12 @@ def _(
             "Reason": rising_lows_reason,
         }
     )
-
     return (
-        base_atr,
         base_end_idx,
         base_low_prices,
         base_low_weeks,
-        base_mask,
-        combined_mask,
-        low_mask,
-        pos_share,
-        rising_lows_pass,
-        rising_lows_reason,
         rising_lows_result,
-        slope_atr,
         swings,
-        ticker_mask,
     )
 
 
@@ -703,27 +677,14 @@ def _(
             "Reason": outperformance_reason,
         }
     )
-
-    return (
-        benchmark_closes,
-        common_idx,
-        failing_horizons,
-        margins,
-        outperformance_pass,
-        outperformance_reason,
-        outperformance_result,
-        spy_close,
-        stock_close,
-    )
+    return (outperformance_result,)
 
 
 @app.cell
 def _(
     base_start_idx,
-    bases,
     filter_results,
     modules_available,
-    np,
     relative_strength_line,
     spy_weekly,
     validation_error,
@@ -811,20 +772,7 @@ def _(
             "Reason": rs_line_reason,
         }
     )
-
-    return (
-        base_end_idx_rs,
-        base_weeks,
-        rs_benchmark_closes,
-        rs_common_idx,
-        rs_line_pass,
-        rs_line_reason,
-        rs_line_result,
-        rs_spy_close,
-        rs_stock_close,
-        rs_xlk_close,
-        rs_xlk_common,
-    )
+    return (rs_line_result,)
 
 
 @app.cell
@@ -894,9 +842,9 @@ def _(mo):
     mo.md(
         """
         ---
-        
+    
         ## Score Breakdown
-        
+    
         Even if filters fail, we can compute a score to understand the stock's characteristics.
         The score is based on six feature groups with different weights.
         """
@@ -907,11 +855,14 @@ def _(mo):
 def _(
     base_start_idx,
     bases,
+    eligible_indices,
+    eligible_mask,
     modules_available,
     np,
     outperformance_result,
     rising_lows_result,
     rs_line_result,
+    selected_base_idx,
     validation_error,
     weekly_df,
 ):
@@ -924,10 +875,10 @@ def _(
         score_candidate = None
         ScoreInputs = None
         score_available = False
-    
+
     score_result = None
     score_breakdown = []
-    
+
     if (
         not validation_error
         and score_available
@@ -939,7 +890,7 @@ def _(
         _eligible_indices = np.where(eligible_mask)[0]
         _selected_base_idx = eligible_indices[-1] if len(eligible_indices) > 0 else 0
         base_depth = float(bases.depth[0, selected_base_idx]) if bases.depth[0, selected_base_idx] > 0 else None
-        
+    
         # Build ScoreInputs
         score_inputs = ScoreInputs(
             outperformance=outperformance_result if modules_available.get("benchmark_outperformance") else None,
@@ -953,10 +904,10 @@ def _(
             pullback=None,  # Not computed in this notebook
             corrections=None,  # Not computed in this notebook
         )
-        
+    
         # Calculate score
         score_result = score_candidate(score_inputs)
-        
+    
         # Build breakdown table
         group_names = {
             "relative_strength": "Relative Strength",
@@ -966,12 +917,12 @@ def _(
             "volatility_pullback": "Volatility/Pullback",
             "resilience": "Resilience",
         }
-        
+    
         for group_key in score_result.points.keys():
             points = score_result.points[group_key]
             max_points = score_result.weights[group_key]
             group_display = group_names.get(group_key, group_key)
-            
+        
             score_breakdown.append({
                 "Feature Group": f"{group_display} ({max_points:.0f} pts)",
                 "Points": f"{points:.1f}",
@@ -987,18 +938,18 @@ def _(
             {"Feature Group": "Volatility/Pullback (10 pts)", "Points": "N/A", "Max": "10"},
             {"Feature Group": "Resilience (5 pts)", "Points": "N/A", "Max": "5"},
         ]
-    
-    return score_result, score_breakdown, score_candidate, ScoreInputs, score_available
+
+    return score_breakdown, score_result
 
 
 @app.cell
 def _(mo, pd, score_breakdown, score_result):
     """Display score breakdown table."""
     _output = None
-    
+
     if score_breakdown:
         score_df = pd.DataFrame(score_breakdown)
-        
+    
         # Show total score if available
         if score_result is not None:
             total_score = score_result.total
@@ -1006,7 +957,7 @@ def _(mo, pd, score_breakdown, score_result):
                 mo.md(f"**Total Score: {total_score:.1f} / 100**"),
                 mo.ui.table(score_df, label="Score Breakdown"),
             ])
-            
+        
             # Show notes if any
             if score_result.no_input:
                 _output = mo.vstack([
@@ -1025,7 +976,7 @@ def _(mo, pd, score_breakdown, score_result):
                 ),
                 mo.ui.table(score_df, label="Score Structure"),
             ])
-    
+
     _output
 
 
@@ -1035,9 +986,9 @@ def _(mo):
     mo.md(
         """
         ---
-        
+    
         ## Annotated Weekly Chart
-        
+    
         Visual representation of key technical features.
         """
     )
@@ -1045,6 +996,7 @@ def _(mo):
 
 @app.cell
 def _(
+    KIND_HIGH,
     add_synthetic_watermark,
     base_end_idx,
     base_low_prices,
@@ -1072,8 +1024,55 @@ def _(
         highs = weekly_df["High"].values
         lows = weekly_df["Low"].values
 
-        # Plot closing prices
-        ax.plot(dates, closes, label="Close", color="blue", linewidth=1.5)
+        # Plot OHLC bars (candlesticks)
+        from matplotlib.patches import Rectangle
+        
+        opens = weekly_df["Open"].values
+        
+        # Calculate bar width (80% of time between bars)
+        if len(dates) > 1:
+            time_delta = (dates[1] - dates[0]).total_seconds() / 86400  # days
+            bar_width = time_delta * 0.8
+        else:
+            bar_width = 5  # default 5 days
+        
+        # Track if we've added legend items
+        _up_added = False
+        _down_added = False
+        
+        for i in range(len(dates)):
+            o, h, l, c = opens[i], highs[i], lows[i], closes[i]
+            is_up = c >= o
+            color = 'green' if is_up else 'red'
+            
+            # Draw high-low line
+            ax.plot([dates[i], dates[i]], [l, h], color='black', linewidth=1, zorder=1)
+            
+            # Draw open-close body
+            body_height = abs(c - o)
+            body_bottom = min(o, c)
+            
+            # Add label for legend (only once per color)
+            label = None
+            if is_up and not _up_added:
+                label = "Up Week"
+                _up_added = True
+            elif not is_up and not _down_added:
+                label = "Down Week"
+                _down_added = True
+            
+            rect = Rectangle(
+                (dates[i] - pd.Timedelta(days=bar_width/2), body_bottom),
+                pd.Timedelta(days=bar_width),
+                body_height,
+                facecolor=color,
+                edgecolor='black',
+                linewidth=0.5,
+                alpha=0.8,
+                zorder=2,
+                label=label
+            )
+            ax.add_patch(rect)
 
         # Highlight base window if detected
         if base_start_idx is not None and modules_available.get("base_windows", False):
@@ -1098,7 +1097,7 @@ def _(
                 _valid_mask_chart = bases.valid[0, :]
                 _valid_indices_chart = np.where(_valid_mask_chart)[0]
                 _selected_base_idx_chart = _valid_indices_chart[-1] if len(_valid_indices_chart) > 0 else 0
-            
+        
             base_high = float(bases.highest_high[0, _selected_base_idx_chart])
             base_low = float(bases.lowest_low[0, _selected_base_idx_chart])
 
@@ -1200,25 +1199,25 @@ def _(mo):
     mo.md(
         """
         ---
-        
+    
         ### Interpretation Guide
-        
+    
         **Filter Results:**
         - All filters must pass for a stock to be screened in
         - Each filter has specific quantitative criteria
         - Failed filters show which criterion was not met
-        
+    
         **Score Breakdown:**
         - Total score out of 100 points
         - Higher scores indicate stronger technical characteristics
         - Weighted toward relative strength (30%) and base structure (25%)
-        
+    
         **Chart Features:**
         - **Blue shaded region**: Base window (13-52 weeks)
         - **Green triangles**: Swing lows (should be rising)
         - **Orange line**: Resistance level from clustered swing highs
         - **Red/Green dashed**: Base high and low boundaries
-        
+    
         **Next Steps:**
         - Try different tickers to compare results
         - Look for stocks that pass all filters
