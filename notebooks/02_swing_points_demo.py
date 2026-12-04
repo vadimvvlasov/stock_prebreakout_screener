@@ -40,20 +40,13 @@ def _(mo):
 @app.cell
 def _():
     """Import required modules."""
-    import sys
     from datetime import date, timedelta
-    from pathlib import Path
 
     import marimo as mo
     import matplotlib.pyplot as plt
 
-    # Setup path: add parent directory to allow src imports when running from notebooks/
-    project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
-
     # Import helper functions
-    from helpers import (
+    from _support.helpers import (
         DEFAULT_DEMO_TICKER,
         add_synthetic_watermark,
         get_demo_ticker_suggestions,
@@ -63,7 +56,7 @@ def _():
 
     # Import swing points detection
     try:
-        from src.screener.features.swing_points import detect_swing_points
+        from screener.features.swing_points import detect_swing_points
 
         swing_points_available = True
     except ImportError:

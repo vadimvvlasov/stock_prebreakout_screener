@@ -20,21 +20,14 @@ app = marimo.App(width="full")
 @app.cell
 def _():
     """Import required modules."""
-    import sys
     from datetime import date, timedelta
-    from pathlib import Path
 
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
 
-    # Setup path: add parent directory to allow src imports when running from notebooks/
-    project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
-
     # Import helper functions
-    from helpers import (
+    from _support.helpers import (
         DEFAULT_DEMO_TICKER,
         add_synthetic_watermark,
         get_demo_ticker_suggestions,
@@ -44,7 +37,7 @@ def _():
 
     # Import base detection modules
     try:
-        from src.screener.features.base_windows import enumerate_base_windows
+        from screener.features.base_windows import enumerate_base_windows
 
         base_windows_available = True
     except ImportError:
@@ -52,7 +45,7 @@ def _():
         enumerate_base_windows = None
 
     try:
-        from src.screener.features.trend_ma import sma
+        from screener.features.trend_ma import sma
 
         trend_ma_available = True
     except ImportError:

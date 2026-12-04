@@ -10,7 +10,8 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
-from tests.support.synthetic_ohlcv import SeriesSpec, Trend, generate
+
+from _support.synthetic_ohlcv import SeriesSpec, Trend, generate
 
 # Demo tickers - well-known tech stocks for demonstration
 DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]

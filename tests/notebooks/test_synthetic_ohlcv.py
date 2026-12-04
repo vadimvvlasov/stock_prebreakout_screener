@@ -1,8 +1,7 @@
 from datetime import date
 
 import pytest
-
-from tests.support.synthetic_ohlcv import (
+from _support.synthetic_ohlcv import (
     CSV_MARKER,
     REPO_DATA_DIR,
     Flat,
@@ -206,23 +205,32 @@ def test_write_csv_to_tmp_path_writes_marker_and_bars(tmp_path):
     assert lines[2].startswith("2024-01-01,")
 
 
+def _data_dir_listing():
+    """Everything under the repo data dir, or None when it does not exist."""
+    if not REPO_DATA_DIR.exists():
+        return None
+    return sorted(str(p) for p in REPO_DATA_DIR.rglob("*"))
+
+
 def test_write_csv_refuses_repo_data_dir_and_creates_nothing():
-    assert not REPO_DATA_DIR.exists()
+    before = _data_dir_listing()
     with pytest.raises(ValueError):
         write_csv(make([Flat(1, 0.0)]), REPO_DATA_DIR / "sub" / "x.csv")
-    assert not REPO_DATA_DIR.exists()
+    assert _data_dir_listing() == before
 
 
 def test_write_csv_refuses_dotdot_path_into_data():
+    before = _data_dir_listing()
     path = REPO_DATA_DIR.parent / "tests" / ".." / "data" / "x.csv"
     with pytest.raises(ValueError):
         write_csv(make([Flat(1, 0.0)]), path)
-    assert not REPO_DATA_DIR.exists()
+    assert _data_dir_listing() == before
 
 
 def test_write_csv_refuses_symlink_into_data(tmp_path):
+    before = _data_dir_listing()
     link = tmp_path / "link"
     link.symlink_to(REPO_DATA_DIR)
     with pytest.raises(ValueError):
         write_csv(make([Flat(1, 0.0)]), link / "x.csv")
-    assert not REPO_DATA_DIR.exists()
+    assert _data_dir_listing() == before

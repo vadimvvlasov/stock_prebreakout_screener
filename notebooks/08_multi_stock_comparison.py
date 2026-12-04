@@ -57,22 +57,15 @@ def _(mo):
 @app.cell
 def _():
     """Import required modules."""
-    import sys
     from datetime import date, timedelta
-    from pathlib import Path
 
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
 
-    # Setup path
-    project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
-
     # Import helpers
-    from helpers import (
+    from _support.helpers import (
         get_demo_ticker_suggestions,
         load_ticker_data,
         validate_ticker,
@@ -244,7 +237,7 @@ def _():
 
     # Filter modules
     try:
-        from src.screener.filters.price_liquidity import price_liquidity_filter
+        from screener.filters.price_liquidity import price_liquidity_filter
 
         modules_available["price_liquidity"] = True
     except ImportError:
@@ -252,7 +245,7 @@ def _():
         modules_available["price_liquidity"] = False
 
     try:
-        from src.screener.features.prior_impulse import detect_prior_impulse
+        from screener.features.prior_impulse import detect_prior_impulse
 
         modules_available["prior_impulse"] = True
     except ImportError:
@@ -260,7 +253,7 @@ def _():
         modules_available["prior_impulse"] = False
 
     try:
-        from src.screener.features.rising_lows import check_rising_lows
+        from screener.features.rising_lows import check_rising_lows
 
         modules_available["rising_lows"] = True
     except ImportError:
@@ -268,7 +261,7 @@ def _():
         modules_available["rising_lows"] = False
 
     try:
-        from src.screener.features.benchmark_outperformance import (
+        from screener.features.benchmark_outperformance import (
             benchmark_outperformance,
         )
 
@@ -278,7 +271,7 @@ def _():
         modules_available["benchmark_outperformance"] = False
 
     try:
-        from src.screener.features.relative_strength_line import relative_strength_line
+        from screener.features.relative_strength_line import relative_strength_line
 
         modules_available["rs_line"] = True
     except ImportError:
@@ -287,7 +280,7 @@ def _():
 
     # Feature modules
     try:
-        from src.screener.features.base_windows import enumerate_base_windows
+        from screener.features.base_windows import enumerate_base_windows
 
         modules_available["base_windows"] = True
     except ImportError:
@@ -295,7 +288,7 @@ def _():
         modules_available["base_windows"] = False
 
     try:
-        from src.screener.features.swing_points import (
+        from screener.features.swing_points import (
             KIND_HIGH,
             KIND_LOW,
             detect_swing_points,
@@ -309,7 +302,7 @@ def _():
         modules_available["swing_points"] = False
 
     try:
-        from src.screener.features.atr import atr
+        from screener.features.atr import atr
 
         modules_available["atr"] = True
     except ImportError:
@@ -318,7 +311,7 @@ def _():
 
     # Score module
     try:
-        from src.screener.features.score import ScoreInputs, score_candidate
+        from screener.features.score import ScoreInputs, score_candidate
 
         modules_available["score"] = True
     except ImportError:

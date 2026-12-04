@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from notebooks.helpers import (
+from _support.helpers import (
     add_synthetic_watermark,
     load_ticker_data,
     validate_ticker,

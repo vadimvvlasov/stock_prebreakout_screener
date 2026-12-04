@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
-from notebooks.demo_data import (
+from _support.demo_data import (
     BENCHMARK_TICKERS,
     DEMO_TICKERS,
     download_demo_data,
@@ -45,7 +45,7 @@ class TestDownloadDemoData:
 
         # Download should skip all tickers
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             successful = download_demo_data(output_dir=tmp_path, show_progress=False)
 
@@ -73,7 +73,7 @@ class TestDownloadDemoData:
         )
 
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             # Mock the fetch to return a path to raw data
             def side_effect(ticker, clock, root):
@@ -106,10 +106,10 @@ class TestDownloadDemoData:
 
     def test_handles_rate_limit_error(self, tmp_path: Path, capsys) -> None:
         """WHEN rate limit is hit THEN download_demo_data logs error and continues."""
-        from src.screener.data.yfinance_adapter import RateLimitError
+        from screener.data.yfinance_adapter import RateLimitError
 
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             # First ticker succeeds, second hits rate limit, rest succeed
             call_count = [0]
@@ -153,10 +153,10 @@ class TestDownloadDemoData:
 
     def test_handles_empty_result_error(self, tmp_path: Path, capsys) -> None:
         """WHEN no data is returned THEN download_demo_data logs error and continues."""
-        from src.screener.data.yfinance_adapter import EmptyResultError
+        from screener.data.yfinance_adapter import EmptyResultError
 
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             # All tickers return empty results
             mock_fetch.side_effect = EmptyResultError("TEST", "No data available")
@@ -175,7 +175,7 @@ class TestDownloadDemoData:
     def test_handles_generic_exception(self, tmp_path: Path, capsys) -> None:
         """WHEN unexpected error occurs THEN download_demo_data logs and continues."""
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             # Raise OSError (network/file system error)
             mock_fetch.side_effect = OSError("Network error")
@@ -241,7 +241,7 @@ class TestDownloadDemoData:
         assert not new_dir.exists()
 
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             # Mock successful fetch
             def side_effect(ticker, clock, root):
@@ -309,7 +309,7 @@ class TestDownloadDemoData:
     def test_respects_years_parameter(self, tmp_path: Path) -> None:
         """WHEN years parameter is provided THEN download_demo_data uses correct date range."""
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             # Mock to avoid actual download
             def side_effect(ticker, clock, root):
@@ -339,10 +339,10 @@ class TestDownloadDemoData:
 
     def test_mixed_success_and_failure(self, tmp_path: Path) -> None:
         """WHEN some tickers succeed and others fail THEN successful list contains only succeeded."""
-        from src.screener.data.yfinance_adapter import EmptyResultError
+        from screener.data.yfinance_adapter import EmptyResultError
 
         with patch(
-            "src.screener.data.yfinance_adapter.fetch_yfinance_history"
+            "screener.data.yfinance_adapter.fetch_yfinance_history"
         ) as mock_fetch:
             call_count = [0]
 
@@ -468,7 +468,7 @@ class TestLoadDemoTickers:
 
     def test_handles_complete_load_failure(self, tmp_path: Path) -> None:
         """WHEN a ticker fails to load completely THEN it's skipped from results."""
-        with patch("notebooks.demo_data.load_ticker_data") as mock_load:
+        with patch("_support.demo_data.load_ticker_data") as mock_load:
             # Make first ticker fail completely
             def side_effect(ticker, start_date, end_date, data_dir):
                 if ticker == DEMO_TICKERS[0]:

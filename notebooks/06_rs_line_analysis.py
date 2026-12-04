@@ -44,21 +44,14 @@ def _(mo):
 @app.cell
 def _():
     """Import required modules."""
-    import sys
     from datetime import date, timedelta
-    from pathlib import Path
 
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
 
-    # Setup path: add parent directory to allow src imports when running from notebooks/
-    project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
-
     # Import helper functions
-    from helpers import (
+    from _support.helpers import (
         DEFAULT_BENCHMARK,
         DEFAULT_DEMO_TICKER,
         add_synthetic_watermark,
@@ -69,7 +62,7 @@ def _():
 
     # Import RS line calculation
     try:
-        from src.screener.features.relative_strength_line import (
+        from screener.features.relative_strength_line import (
             relative_strength_line,
         )
 

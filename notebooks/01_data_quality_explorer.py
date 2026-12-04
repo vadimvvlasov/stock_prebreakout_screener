@@ -35,7 +35,6 @@ def _(mo):
 @app.cell
 def _():
     """Import required modules."""
-    import sys
     from datetime import date, timedelta
     from pathlib import Path
 
@@ -43,13 +42,8 @@ def _():
     import matplotlib.pyplot as plt
     import pandas as pd
 
-    # Setup path: add parent directory to allow src imports when running from notebooks/
-    project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
-
     # Import helper functions
-    from helpers import (
+    from _support.helpers import (
         DEFAULT_DEMO_TICKER,
         get_demo_ticker_suggestions,
         load_ticker_data,
@@ -58,9 +52,9 @@ def _():
 
     # Try importing quality and corporate actions modules
     try:
-        from src.screener.calendars.nyse import NyseCalendar
-        from src.screener.data.bar_quality import BarQualityChecker
-        from src.screener.data.quality_report import empty_status_counts
+        from screener.calendars.nyse import NyseCalendar
+        from screener.data.bar_quality import BarQualityChecker
+        from screener.data.quality_report import empty_status_counts
 
         quality_available = True
     except ImportError:
@@ -70,7 +64,7 @@ def _():
         empty_status_counts = None
 
     try:
-        from src.screener.data.corporate_actions import CorporateActionsStore
+        from screener.data.corporate_actions import CorporateActionsStore
 
         corporate_actions_available = True
     except ImportError:

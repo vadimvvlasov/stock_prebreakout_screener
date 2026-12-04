@@ -12,7 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
-from notebooks.helpers import load_ticker_data
+
+from _support.helpers import load_ticker_data
 
 # Demo tickers: well-known tech stocks for demonstration
 DEMO_TICKERS = ["NVDA", "AAPL", "MSFT", "TSLA", "GOOGL"]
@@ -57,7 +58,7 @@ def download_demo_data(
         Notebooks using load_demo_tickers() will fall back to synthetic
         data for any tickers that fail to download.
     """
-    from src.screener.data.yfinance_adapter import (
+    from screener.data.yfinance_adapter import (
         EmptyResultError,
         RateLimitError,
         fetch_yfinance_history,

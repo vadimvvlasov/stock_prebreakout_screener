@@ -63,7 +63,7 @@ class TestNotebookStructure:
             if isinstance(node, ast.ImportFrom) and node.module:
                 imports.append(node.module)
 
-        assert "helpers" in imports
+        assert "_support.helpers" in imports
 
     def test_notebook_imports_swing_points(self, notebook_ast: ast.Module) -> None:
         """WHEN notebook is parsed THEN it imports swing_points module."""

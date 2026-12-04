@@ -71,7 +71,7 @@ def test_notebook_imports_marimo(notebook_name):
 
 @pytest.mark.parametrize("notebook_name", NOTEBOOK_FILES)
 def test_notebook_imports_from_screener_modules(notebook_name):
-    """WHEN notebook is loaded THEN it imports from src/screener/ modules."""
+    """WHEN notebook is loaded THEN it imports from the screener package."""
     notebook_path = Path("notebooks") / notebook_name
 
     with open(notebook_path) as f:
@@ -86,10 +86,7 @@ def test_notebook_imports_from_screener_modules(notebook_name):
         if (
             isinstance(node, ast.ImportFrom)
             and node.module
-            and (
-                node.module.startswith("src.screener.")
-                or node.module.startswith("screener.")
-            )
+            and node.module.startswith("screener.")
         ):
             screener_imports.append(node.module)
 
@@ -101,7 +98,7 @@ def test_notebook_imports_from_screener_modules(notebook_name):
 
 @pytest.mark.parametrize("notebook_name", NOTEBOOK_FILES)
 def test_notebook_imports_from_helpers(notebook_name):
-    """WHEN notebook is loaded THEN it imports from notebooks/helpers."""
+    """WHEN notebook is loaded THEN it imports from notebooks/_support."""
     notebook_path = Path("notebooks") / notebook_name
 
     with open(notebook_path) as f:
@@ -118,7 +115,7 @@ def test_notebook_imports_from_helpers(notebook_name):
             isinstance(node, ast.ImportFrom)
             and node.module
             and (
-                node.module == "helpers" or node.module.startswith("notebooks.helpers")
+                node.module.startswith("_support")
             )
         ):
             helper_imports.append(node.module)
@@ -126,7 +123,7 @@ def test_notebook_imports_from_helpers(notebook_name):
     # Each notebook should import from helpers
     # (they use load_ticker_data, validate_ticker, etc.)
     assert len(helper_imports) > 0, (
-        f"{notebook_name} does not import from helpers or notebooks.helpers"
+        f"{notebook_name} does not import from _support"
     )
 
 
