@@ -6,6 +6,7 @@ for data loading, validation, and visualization enhancements.
 
 from __future__ import annotations
 
+import zlib
 from datetime import date
 from pathlib import Path
 
@@ -90,8 +91,8 @@ def load_ticker_data(
             pass
 
     # Fallback to synthetic data with deterministic seed
-    # Use hash of ticker for reproducibility across runs
-    seed = hash(ticker) % (2**32)
+    # crc32, not hash(): str hashes are randomised per process
+    seed = zlib.crc32(ticker.encode())
 
     # Convert string dates to date objects if needed
     if isinstance(start_date, str):

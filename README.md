@@ -30,8 +30,8 @@ uv run marimo edit notebooks/<name>.py
 4. `04_base_detection.py` - Base window identification
 5. `05_prior_impulse_analysis.py` - Prior impulse calculation
 6. `06_rs_line_analysis.py` - Relative strength line analysis
-7. `07_full_screener_demo.py` - Complete screener pipeline
-8. `08_multi_stock_comparison.py` - Multi-ticker comparison
+7. `07_full_screener_demo.py` - Full run on one ticker: 9 mandatory checks, 6-group score, candidate state
+8. `08_multi_stock_comparison.py` - Same run for up to 10 tickers, candidates first
 
 **Data**: Open `01_data_quality_explorer.py` first. On first run it downloads real
 daily bars (yfinance) for the demo tickers and SPY/XLK into `data/`; the
