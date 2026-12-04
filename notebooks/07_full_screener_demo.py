@@ -30,7 +30,7 @@ def _(mo):
         Complete analysis of a stock using all filters and scoring features.
 
         **Five Mandatory Filters:**
-        1. **Price/Liquidity**: Minimum price (\$5) and trading volume (\$10M avg)
+        1. **Price/Liquidity**: Minimum price (\\$5) and trading volume (\\$10M avg)
         2. **Prior Impulse**: Strong upward move (≥30% gain) in 13-26 weeks before base
         3. **Rising Lows**: Pattern of higher swing lows within the base
         4. **Benchmark Outperformance**: Outperforms market/sector over multiple horizons
@@ -239,7 +239,11 @@ def _():
         modules_available["base_windows"] = False
 
     try:
-        from src.screener.features.swing_points import detect_swing_points, KIND_LOW, KIND_HIGH
+        from src.screener.features.swing_points import (
+            detect_swing_points,
+            KIND_LOW,
+            KIND_HIGH,
+        )
 
         modules_available["swing_points"] = True
     except ImportError:
@@ -380,7 +384,7 @@ def _(
                     price_liq_reason = f"Price ${last_price:.2f} < $5.00"
                 else:
                     price_liq_reason = (
-                        f"Avg volume ${recent_dv/1e6:.1f}M < $10M threshold"
+                        f"Avg volume ${recent_dv / 1e6:.1f}M < $10M threshold"
                     )
         else:
             price_liq_pass = None
@@ -466,7 +470,10 @@ def _(
                 prior_impulse_reason = f"Gain {gain_pct:.1f}% ≥ 30% threshold"
             else:
                 # Not qualified - calculate what the gain was
-                if prior_impulse_result.n_swing_lows[0] >= 1 and prior_impulse_result.n_swing_highs[0] >= 1:
+                if (
+                    prior_impulse_result.n_swing_lows[0] >= 1
+                    and prior_impulse_result.n_swing_highs[0] >= 1
+                ):
                     first_low = prior_impulse_result.first_swing_low[0]
                     last_high = prior_impulse_result.last_swing_high[0]
                     gain_pct = ((last_high - first_low) / first_low) * 100
@@ -542,13 +549,19 @@ def _(
 
         if len(base_low_prices) < 3:
             rising_lows_pass = False
-            rising_lows_reason = f"Only {len(base_low_prices)} swing lows in base (need ≥3)"
+            rising_lows_reason = (
+                f"Only {len(base_low_prices)} swing lows in base (need ≥3)"
+            )
             rising_lows_result = None
         else:
             # Calculate ATR for the base period
             atr_vals, _atr_pct = atr(high_arr, low_arr, close_arr, period=14)
             # Use ATR at base end
-            base_atr = atr_vals[0, base_end_idx] if np.isfinite(atr_vals[0, base_end_idx]) else None
+            base_atr = (
+                atr_vals[0, base_end_idx]
+                if np.isfinite(atr_vals[0, base_end_idx])
+                else None
+            )
 
             # Check rising lows
             rising_lows_result = check_rising_lows(
@@ -659,11 +672,14 @@ def _(
                         # Find which horizons failed
                         margins = _cmp.margins or []
                         failing_horizons = [
-                            str(h) for h, m in zip(outperformance_result.horizons, margins)
+                            str(h)
+                            for h, m in zip(outperformance_result.horizons, margins)
                             if not np.isfinite(m) or m < 0.0
                         ]
                         if failing_horizons:
-                            _failed.append(f"{_name.upper()}({','.join(failing_horizons)}w)")
+                            _failed.append(
+                                f"{_name.upper()}({','.join(failing_horizons)}w)"
+                            )
 
                 if _failed:
                     outperformance_reason = f"Failed: {', '.join(_failed)}"
@@ -717,7 +733,9 @@ def _(
             rs_benchmark_closes = {"spy": rs_spy_close}
             if xlk_weekly is not None:
                 rs_xlk_common = rs_common_idx.intersection(xlk_weekly.index)
-                if len(rs_xlk_common) >= 52 and len(rs_xlk_common) == len(rs_common_idx):
+                if len(rs_xlk_common) >= 52 and len(rs_xlk_common) == len(
+                    rs_common_idx
+                ):
                     rs_xlk_close = xlk_weekly.loc[rs_common_idx, "Close"].values
                     rs_benchmark_closes["xlk"] = rs_xlk_close
 
@@ -870,6 +888,7 @@ def _(
     # Import score module
     try:
         from src.screener.features.score import score_candidate, ScoreInputs
+
         score_available = True
     except ImportError:
         score_candidate = None
@@ -889,25 +908,33 @@ def _(
         _eligible_mask = bases.eligible[0, :]
         _eligible_indices = np.where(eligible_mask)[0]
         _selected_base_idx = eligible_indices[-1] if len(eligible_indices) > 0 else 0
-        base_depth = float(bases.depth[0, selected_base_idx]) if bases.depth[0, selected_base_idx] > 0 else None
-    
+        base_depth = (
+            float(bases.depth[0, selected_base_idx])
+            if bases.depth[0, selected_base_idx] > 0
+            else None
+        )
+
         # Build ScoreInputs
         score_inputs = ScoreInputs(
-            outperformance=outperformance_result if modules_available.get("benchmark_outperformance") else None,
+            outperformance=outperformance_result
+            if modules_available.get("benchmark_outperformance")
+            else None,
             rs_line=rs_line_result if modules_available.get("rs_line") else None,
             resistance=None,  # Not computed in this notebook
             base_depth=base_depth,
-            rising_lows=rising_lows_result if modules_available.get("rising_lows") else None,
+            rising_lows=rising_lows_result
+            if modules_available.get("rising_lows")
+            else None,
             price_position=None,  # Not computed in this notebook
             volume=None,  # Not computed in this notebook
             volatility=None,  # Not computed in this notebook
             pullback=None,  # Not computed in this notebook
             corrections=None,  # Not computed in this notebook
         )
-    
+
         # Calculate score
         score_result = score_candidate(score_inputs)
-    
+
         # Build breakdown table
         group_names = {
             "relative_strength": "Relative Strength",
@@ -917,25 +944,35 @@ def _(
             "volatility_pullback": "Volatility/Pullback",
             "resilience": "Resilience",
         }
-    
+
         for group_key in score_result.points.keys():
             points = score_result.points[group_key]
             max_points = score_result.weights[group_key]
             group_display = group_names.get(group_key, group_key)
-        
-            score_breakdown.append({
-                "Feature Group": f"{group_display} ({max_points:.0f} pts)",
-                "Points": f"{points:.1f}",
-                "Max": f"{max_points:.0f}",
-            })
+
+            score_breakdown.append(
+                {
+                    "Feature Group": f"{group_display} ({max_points:.0f} pts)",
+                    "Points": f"{points:.1f}",
+                    "Max": f"{max_points:.0f}",
+                }
+            )
     else:
         # Fallback structure when score not available
         score_breakdown = [
-            {"Feature Group": "Relative Strength (30 pts)", "Points": "N/A", "Max": "30"},
+            {
+                "Feature Group": "Relative Strength (30 pts)",
+                "Points": "N/A",
+                "Max": "30",
+            },
             {"Feature Group": "Base Structure (25 pts)", "Points": "N/A", "Max": "25"},
             {"Feature Group": "Price Position (15 pts)", "Points": "N/A", "Max": "15"},
             {"Feature Group": "Volume Behavior (15 pts)", "Points": "N/A", "Max": "15"},
-            {"Feature Group": "Volatility/Pullback (10 pts)", "Points": "N/A", "Max": "10"},
+            {
+                "Feature Group": "Volatility/Pullback (10 pts)",
+                "Points": "N/A",
+                "Max": "10",
+            },
             {"Feature Group": "Resilience (5 pts)", "Points": "N/A", "Max": "5"},
         ]
 
@@ -949,33 +986,39 @@ def _(mo, pd, score_breakdown, score_result):
 
     if score_breakdown:
         score_df = pd.DataFrame(score_breakdown)
-    
+
         # Show total score if available
         if score_result is not None:
             total_score = score_result.total
-            _output = mo.vstack([
-                mo.md(f"**Total Score: {total_score:.1f} / 100**"),
-                mo.ui.table(score_df, label="Score Breakdown"),
-            ])
-        
+            _output = mo.vstack(
+                [
+                    mo.md(f"**Total Score: {total_score:.1f} / 100**"),
+                    mo.ui.table(score_df, label="Score Breakdown"),
+                ]
+            )
+
             # Show notes if any
             if score_result.no_input:
-                _output = mo.vstack([
-                    _output,
-                    mo.callout(
-                        f"⚠ Missing inputs for: {', '.join(score_result.no_input)}",
-                        kind="warn",
-                    ),
-                ])
+                _output = mo.vstack(
+                    [
+                        _output,
+                        mo.callout(
+                            f"⚠ Missing inputs for: {', '.join(score_result.no_input)}",
+                            kind="warn",
+                        ),
+                    ]
+                )
         else:
-            _output = mo.vstack([
-                mo.callout(
-                    "**Note:** Score calculation requires additional features. "
-                    "This shows the score structure.",
-                    kind="info",
-                ),
-                mo.ui.table(score_df, label="Score Structure"),
-            ])
+            _output = mo.vstack(
+                [
+                    mo.callout(
+                        "**Note:** Score calculation requires additional features. "
+                        "This shows the score structure.",
+                        kind="info",
+                    ),
+                    mo.ui.table(score_df, label="Score Structure"),
+                ]
+            )
 
     _output
 
@@ -1026,32 +1069,32 @@ def _(
 
         # Plot OHLC bars (candlesticks)
         from matplotlib.patches import Rectangle
-        
+
         opens = weekly_df["Open"].values
-        
+
         # Calculate bar width (80% of time between bars)
         if len(dates) > 1:
             time_delta = (dates[1] - dates[0]).total_seconds() / 86400  # days
             bar_width = time_delta * 0.8
         else:
             bar_width = 5  # default 5 days
-        
+
         # Track if we've added legend items
         _up_added = False
         _down_added = False
-        
+
         for i in range(len(dates)):
             o, h, l, c = opens[i], highs[i], lows[i], closes[i]
             is_up = c >= o
-            color = 'green' if is_up else 'red'
-            
+            color = "green" if is_up else "red"
+
             # Draw high-low line
-            ax.plot([dates[i], dates[i]], [l, h], color='black', linewidth=1, zorder=1)
-            
+            ax.plot([dates[i], dates[i]], [l, h], color="black", linewidth=1, zorder=1)
+
             # Draw open-close body
             body_height = abs(c - o)
             body_bottom = min(o, c)
-            
+
             # Add label for legend (only once per color)
             label = None
             if is_up and not _up_added:
@@ -1060,17 +1103,17 @@ def _(
             elif not is_up and not _down_added:
                 label = "Down Week"
                 _down_added = True
-            
+
             rect = Rectangle(
-                (dates[i] - pd.Timedelta(days=bar_width/2), body_bottom),
+                (dates[i] - pd.Timedelta(days=bar_width / 2), body_bottom),
                 pd.Timedelta(days=bar_width),
                 body_height,
                 facecolor=color,
-                edgecolor='black',
+                edgecolor="black",
                 linewidth=0.5,
                 alpha=0.8,
                 zorder=2,
-                label=label
+                label=label,
             )
             ax.add_patch(rect)
 
@@ -1096,8 +1139,10 @@ def _(
             else:
                 _valid_mask_chart = bases.valid[0, :]
                 _valid_indices_chart = np.where(_valid_mask_chart)[0]
-                _selected_base_idx_chart = _valid_indices_chart[-1] if len(_valid_indices_chart) > 0 else 0
-        
+                _selected_base_idx_chart = (
+                    _valid_indices_chart[-1] if len(_valid_indices_chart) > 0 else 0
+                )
+
             base_high = float(bases.highest_high[0, _selected_base_idx_chart])
             base_low = float(bases.lowest_low[0, _selected_base_idx_chart])
 
