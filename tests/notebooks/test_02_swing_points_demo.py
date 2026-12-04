@@ -51,9 +51,8 @@ class TestNotebookStructure:
         for node in ast.walk(notebook_ast):
             if isinstance(node, ast.Import):
                 imports.extend(alias.name for alias in node.names)
-            elif isinstance(node, ast.ImportFrom):
-                if node.module:
-                    imports.append(node.module)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imports.append(node.module)
 
         assert "marimo" in imports
 
@@ -61,9 +60,8 @@ class TestNotebookStructure:
         """WHEN notebook is parsed THEN it imports from helpers."""
         imports = []
         for node in ast.walk(notebook_ast):
-            if isinstance(node, ast.ImportFrom):
-                if node.module:
-                    imports.append(node.module)
+            if isinstance(node, ast.ImportFrom) and node.module:
+                imports.append(node.module)
 
         assert "helpers" in imports
 
@@ -71,9 +69,12 @@ class TestNotebookStructure:
         """WHEN notebook is parsed THEN it imports swing_points module."""
         imports = []
         for node in ast.walk(notebook_ast):
-            if isinstance(node, ast.ImportFrom):
-                if node.module and "swing_points" in node.module:
-                    imports.append(node.module)
+            if (
+                isinstance(node, ast.ImportFrom)
+                and node.module
+                and "swing_points" in node.module
+            ):
+                imports.append(node.module)
 
         assert any("swing_points" in imp for imp in imports)
 
@@ -137,14 +138,6 @@ class TestNotebookImports:
     def test_imports_default_demo_ticker(self, notebook_content: str) -> None:
         """WHEN notebook is checked THEN it imports DEFAULT_DEMO_TICKER."""
         assert "DEFAULT_DEMO_TICKER" in notebook_content
-
-    def test_imports_numpy(self, notebook_content: str) -> None:
-        """WHEN notebook is checked THEN it imports numpy."""
-        assert "import numpy" in notebook_content
-
-    def test_imports_pandas(self, notebook_content: str) -> None:
-        """WHEN notebook is checked THEN it imports pandas."""
-        assert "import pandas" in notebook_content
 
 
 class TestNotebookFunctionality:

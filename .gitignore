@@ -9,3 +9,5 @@ dist/
 # Marimo runtime artifacts
 notebooks/.marimo_cache/
 notebooks/**/*.pyc
+notebooks/__marimo__/
+notebooks/layouts/

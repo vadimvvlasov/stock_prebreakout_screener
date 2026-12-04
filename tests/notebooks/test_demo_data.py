@@ -403,7 +403,7 @@ class TestLoadDemoTickers:
         assert set(result.keys()) == set(DEMO_TICKERS)
 
         # All should be real data
-        for ticker, df in result.items():
+        for df in result.values():
             assert df.attrs.get("synthetic", True) is False
 
     def test_falls_back_to_synthetic(self, tmp_path: Path) -> None:
@@ -414,7 +414,7 @@ class TestLoadDemoTickers:
         assert len(result) == len(DEMO_TICKERS)
 
         # All should be synthetic
-        for ticker, df in result.items():
+        for df in result.values():
             assert df.attrs.get("synthetic", False) is True
 
     def test_mixed_real_and_synthetic(self, tmp_path: Path) -> None:
@@ -454,14 +454,14 @@ class TestLoadDemoTickers:
         assert len(result) > 0
 
         # Data should be in roughly correct range (synthetic has approximate dates)
-        for ticker, df in result.items():
+        for df in result.values():
             assert len(df) > 0
 
     def test_returns_dataframes_with_ohlcv(self, tmp_path: Path) -> None:
         """WHEN tickers are loaded THEN each DataFrame has OHLCV columns."""
         result = load_demo_tickers(data_dir=tmp_path)
 
-        for ticker, df in result.items():
+        for df in result.values():
             required_columns = ["Open", "High", "Low", "Close", "Volume"]
             for col in required_columns:
                 assert col in df.columns
