@@ -5,6 +5,11 @@ and the fetch log. Layout (all paths relative to the build directory):
 
 - ``bars/<mode>/<SYMBOL>.parquet``: tz-naive daily index, float64 columns
   ``Open, High, Low, Close, Volume``; modes ``raw`` and ``split_adjusted``.
+- ``bar_quality/<SYMBOL>.parquet``: one file per symbol that has bars, the same
+  tz-naive index and row order as ``bars/raw/<SYMBOL>.parquet`` (no sort, no
+  drop), one column ``status`` with ``BarQuality`` values (``valid``,
+  ``stale``, ``invalid``) from ``BarQualityChecker.check`` on the raw bars.
+  The status is computed on raw bars, so one file covers both adjustment modes.
 - ``corporate_actions.parquet``: the whole actions store (``COLUMNS``).
 - ``fetch_log.jsonl``: byte-identical copy of the fetch log used.
 - ``quality_report.json``: ``QualityReportBuilder`` output on the raw bars.
@@ -31,7 +36,7 @@ from typing import Any
 import pandas as pd
 
 from screener.calendars.protocol import TradingCalendar
-from screener.data.bar_quality import BAR_COLUMNS, BarQualityChecker
+from screener.data.bar_quality import BAR_COLUMNS, BarQualityChecker, BarQualityResult
 from screener.data.corporate_actions import CorporateActionsStore
 from screener.data.jump_check import JumpChecker
 from screener.data.panel_loader import BARS_DIR, BARS_SUFFIX, BarFrameValidator
@@ -44,9 +49,11 @@ from screener.data.quality_report import (
 )
 from screener.data.snapshot_freeze import SourceUrl
 from screener.data.split_adjuster import SplitAdjuster
-from screener.domain.enums import AdjustmentMode, FetchOutcome
+from screener.domain.enums import AdjustmentMode, BarQuality, FetchOutcome
 
 SCHEMA_VERSION = 1
+BAR_QUALITY_DIR = "bar_quality"
+STATUS_COLUMN = "status"
 ACTIONS_FILE = "corporate_actions.parquet"
 FETCH_LOG_FILE = "fetch_log.jsonl"
 QUALITY_REPORT_FILE = "quality_report.json"
@@ -186,6 +193,17 @@ class BarsWriter:
         )
 
 
+class BarQualityWriter:
+    def write(self, root: Path, symbol: str, statuses: pd.Series) -> None:
+        directory = root / BAR_QUALITY_DIR
+        directory.mkdir(parents=True, exist_ok=True)
+        values = [BarQuality(v).value for v in statuses]
+        frame = pd.DataFrame(
+            {STATUS_COLUMN: pd.Series(values, index=statuses.index, dtype="string")}
+        )
+        frame.to_parquet(directory / f"{symbol}{BARS_SUFFIX}", engine="pyarrow")
+
+
 class ActionsWriter:
     def write(self, root: Path, actions: pd.DataFrame) -> None:
         actions.to_parquet(root / ACTIONS_FILE, engine="pyarrow", index=False)
@@ -248,6 +266,7 @@ class BuildDirectoryProducer:
         adjuster: SplitAdjuster | None = None,
         jump_checker: JumpChecker | None = None,
         bars_writer: BarsWriter | None = None,
+        quality_writer: BarQualityWriter | None = None,
         actions_writer: ActionsWriter | None = None,
         metadata_writer: MetadataWriter | None = None,
     ) -> None:
@@ -255,6 +274,7 @@ class BuildDirectoryProducer:
         self._adjuster = adjuster or SplitAdjuster()
         self._jumps = jump_checker or JumpChecker()
         self._bars_writer = bars_writer or BarsWriter()
+        self._quality_writer = quality_writer or BarQualityWriter()
         self._actions_writer = actions_writer or ActionsWriter()
         self._metadata_writer = metadata_writer or MetadataWriter()
 
@@ -276,12 +296,16 @@ class BuildDirectoryProducer:
         if not raw:
             raise NoBarsError()
         per_mode = {m: self._bars_for(m, raw, actions) for m in modes}
-        report = self._report(inputs, raw, actions, symbols, lines)
+        checker = BarQualityChecker(inputs.calendar)
+        results = {s: checker.check(f) for s, f in raw.items()}
+        report = self._report(inputs, raw, results, actions, symbols, lines)
 
         def write(root: Path) -> None:
             for mode, frames in per_mode.items():
                 for symbol, frame in frames.items():
                     self._bars_writer.write(root, mode, symbol, frame)
+            for symbol, result in results.items():
+                self._quality_writer.write(root, symbol, result.statuses)
             self._actions_writer.write(root, actions)
             (root / FETCH_LOG_FILE).write_bytes(log_bytes)
             (root / QUALITY_REPORT_FILE).write_text(
@@ -339,13 +363,13 @@ class BuildDirectoryProducer:
         self,
         inputs: BuildInputs,
         raw: dict[str, pd.DataFrame],
+        results: dict[str, BarQualityResult],
         actions: pd.DataFrame,
         symbols: Sequence[str],
         lines: Sequence[str],
     ) -> dict[str, Any]:
-        checker = BarQualityChecker(inputs.calendar)
         tickers = [
-            TickerQuality(s, checker.check(f), self._jumps.check(s, f, actions))
+            TickerQuality(s, results[s], self._jumps.check(s, f, actions))
             for s, f in raw.items()
         ]
         builder = QualityReportBuilder(inputs.calendar, inputs.clock)

@@ -7,6 +7,7 @@ import pytest
 
 from screener.calendars.nyse import NyseCalendar
 from screener.data.build_directory import (
+    BarQualityWriter,
     BuildInputs,
     BuildMetadata,
     NoBarsError,
@@ -28,6 +29,7 @@ from screener.data.panel_loader import (
 )
 from screener.data.quality_report import DuplicateSymbolError
 from screener.data.snapshot_freeze import SnapshotMetadata, SourceUrl, freeze
+from screener.data.snapshot_verify import verify
 from screener.domain.enums import AdjustmentMode, CorporateActionType
 
 # Synthetic data (synthetic=True): tiny hand-made bars, not from any provider.
@@ -134,6 +136,7 @@ def test_build_writes_exactly_the_standard_layout(world):
     world.add_ok("AAA", make_bars(10))
     build_directory(world.inputs())
     assert files(world.out) == [
+        "bar_quality/AAA.parquet",
         "bars/raw/AAA.parquet",
         "bars/split_adjusted/AAA.parquet",
         "build_metadata.json",
@@ -378,3 +381,112 @@ def test_build_freeze_load_panel_end_to_end(world, mode):
     expected_first_aaa = 11.0 if mode is RAW else 5.5
     assert panel.close[0][0] == expected_first_aaa
     assert panel.close[1][0] == 21.0
+
+
+def read_status(root: Path, symbol: str) -> pd.DataFrame:
+    return pd.read_parquet(root / "bar_quality" / f"{symbol}.parquet")
+
+
+def stale_and_invalid_bars() -> pd.DataFrame:
+    # 8 sessions 2024-01-02..2024-01-11. Bar 0 has volume 100; bars 1-3 repeat
+    # its OHLC with volume 0 -> stale run of 3, which also marks bar 0 (4 stale).
+    # Bar 5 (Jan 9): High 8 below Low 12 -> invalid. All other bars are valid.
+    days = pd.bdate_range("2024-01-02", "2024-01-11")
+    rows = [
+        (10, 11, 9, 10, 100),
+        (10, 11, 9, 10, 0),
+        (10, 11, 9, 10, 0),
+        (10, 11, 9, 10, 0),
+        (12, 13, 11, 12, 100),
+        (13, 8, 12, 13, 100),
+        (14, 15, 13, 14, 100),
+        (15, 16, 14, 15, 100),
+    ]
+    frame = pd.DataFrame(
+        rows, index=days, columns=["Open", "High", "Low", "Close", "Volume"]
+    )
+    return frame.astype("float64")
+
+
+def test_bar_quality_statuses_exact_per_date(world):
+    world.add_ok("AAA", stale_and_invalid_bars())
+    build_directory(world.inputs(end=date(2024, 1, 11)))
+    status = read_status(world.out, "AAA")
+    assert list(status.columns) == ["status"]
+    assert status["status"].tolist() == [
+        "stale",
+        "stale",
+        "stale",
+        "stale",
+        "valid",
+        "invalid",
+        "valid",
+        "valid",
+    ]
+    assert status.index.tolist() == list(pd.bdate_range("2024-01-02", "2024-01-11"))
+
+
+def test_bar_quality_rows_equal_raw_rows(world):
+    world.add_ok("AAA", make_bars(10))
+    build_directory(world.inputs())
+    raw = ParquetBarSource().read(world.out, RAW, "AAA")
+    status = read_status(world.out, "AAA")
+    assert status.index.equals(raw.index)
+    assert status.index.tz is None
+    assert status["status"].tolist() == ["valid"] * 4
+
+
+def test_symbol_without_bars_gets_no_bar_quality_file(world):
+    world.add_ok("AAA", make_bars(10))
+    world.add_failed("BBB")
+    build_directory(world.inputs())
+    assert "bar_quality/BBB.parquet" not in files(world.out)
+    assert "bar_quality/AAA.parquet" in files(world.out)
+
+
+def test_bar_quality_zero_row_raw_gives_zero_row_file(world):
+    world.add_ok("AAA", make_bars(10))
+    world.add_ok("EMP", make_bars(10).iloc[0:0])
+    build_directory(world.inputs())
+    status = read_status(world.out, "EMP")
+    assert len(status) == 0
+    assert list(status.columns) == ["status"]
+
+
+def test_bar_quality_writer_keeps_duplicate_and_out_of_order_dates(tmp_path):
+    # The producer's reader rejects such raw files upstream; the writer itself
+    # must still keep order and duplicates as given (no sort, no drop).
+    index = pd.DatetimeIndex(["2024-01-03", "2024-01-02", "2024-01-02"])
+    statuses = pd.Series(["valid", "invalid", "stale"], index=index, dtype="object")
+    BarQualityWriter().write(tmp_path, "AAA", statuses)
+    status = read_status(tmp_path, "AAA")
+    assert status.index.tolist() == index.tolist()
+    assert status["status"].tolist() == ["valid", "invalid", "stale"]
+
+
+def test_bar_quality_files_are_deterministic(world):
+    world.add_ok("AAA", stale_and_invalid_bars())
+    build_directory(world.inputs(end=date(2024, 1, 11)))
+    second = world.tmp / "build2"
+    build_directory(world.inputs(output_dir=second, end=date(2024, 1, 11)))
+    assert (world.out / "bar_quality" / "AAA.parquet").read_bytes() == (
+        second / "bar_quality" / "AAA.parquet"
+    ).read_bytes()
+
+
+def test_freeze_copies_bar_quality_and_verify_passes(world):
+    world.add_ok("AAA", make_bars(10))
+    build_directory(world.inputs())
+    meta = json.loads((world.out / "build_metadata.json").read_text())
+    metadata = SnapshotMetadata(
+        provider_name=meta["provider"]["name"],
+        provider_version=meta["provider"]["version"],
+        source_urls=[SourceUrl(**u) for u in meta["source_urls"]],
+        universe_snapshot_id=meta["universe_snapshot_id"],
+        adjustment_modes=[AdjustmentMode(m) for m in meta["adjustment_modes"]],
+        calendar_source=CAL.source,
+        normalization_version=meta["normalization_version"],
+    )
+    snapshot = freeze(world.out, world.tmp / "snapshots", metadata, lambda: NOW)
+    assert (snapshot / "bar_quality" / "AAA.parquet").is_file()
+    assert verify(snapshot).ok
