@@ -98,7 +98,9 @@ def _slope(ratio: FloatArray, base_weeks: int) -> float:
 
 
 def _empty(name: str, status: Status, mandatory: bool) -> RsLineComparison:
-    return RsLineComparison(name, status, mandatory, None, None, False, False, False, False)
+    return RsLineComparison(
+        name, status, mandatory, None, None, False, False, False, False
+    )
 
 
 def _compare(
