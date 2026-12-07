@@ -11,6 +11,7 @@ from screener.domain import (
     FetchOutcome,
     MandatoryCheckId,
     PitLabel,
+    SimulationStatus,
     TradeOutcome,
 )
 
@@ -44,6 +45,7 @@ EXPECTED_VALUES = [
             "invalid_levels",
         ],
     ),
+    (SimulationStatus, ["closed", "open", "missing_bar", "not_entered"]),
     (
         PitLabel,
         [
@@ -124,8 +126,9 @@ def test_corporate_action_type_bad_value_raises_value_error(bad):
         (CheckStatus, enums_module.CheckStatus),
         (MandatoryCheckId, enums_module.MandatoryCheckId),
         (EntryStatus, enums_module.EntryStatus),
+        (SimulationStatus, enums_module.SimulationStatus),
     ],
-    ids=["CheckStatus", "MandatoryCheckId", "EntryStatus"],
+    ids=["CheckStatus", "MandatoryCheckId", "EntryStatus", "SimulationStatus"],
 )
 def test_domain_package_reexports_check_enum_from_enums_module(exported, defined):
     assert exported is defined
