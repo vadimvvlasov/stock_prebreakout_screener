@@ -1,0 +1,43 @@
+{
+  "case": "too_deep",
+  "chart": "too_deep.csv",
+  "benchmark": "benchmark_flat.csv",
+  "decision_date": "2024-02-05",
+  "overall_mandatory_passed": false,
+  "checks": {
+    "price_liquidity": "passed",
+    "prior_impulse": "unknown",
+    "base_window": "failed",
+    "resistance": "unknown",
+    "rising_lows": "unknown",
+    "price_position": "unknown",
+    "outperformance": "passed",
+    "rs_line": "unknown",
+    "correction_resilience": "passed"
+  },
+  "metrics": {
+    "window_weeks": null,
+    "highest_high": 100.0,
+    "lowest_low": 70.0,
+    "depth": 0.3,
+    "resistance_level": null,
+    "resistance_touches": null
+  },
+  "notes": {
+    "checks.price_liquidity": "Last close (Monday 2024-02-05) is 99 > 5. Every day of the last 20 has close >= 88 and volume >= 900,000 (generator range 0.9M-1.1M), so each day's dollar volume >= 79M and the 20-day average >= 10M.",
+    "checks.prior_impulse": "Cannot be isolated: the pipeline needs a chosen base window and there is none (see checks.base_window).",
+    "checks.base_window": "Base weeks 43..55 with k=2 at 70: highest 100, lowest 70, depth (100 - 70) / 100 = 0.30 > 0.25. Longer windows are not shallower (lowest only falls, highest stays 100), so no window is eligible: failed.",
+    "checks.resistance": "Cannot be isolated: the pipeline needs a chosen base window and there is none (see checks.base_window).",
+    "checks.rising_lows": "Cannot be isolated: the pipeline needs a chosen base window and there is none (see checks.base_window).",
+    "checks.price_position": "Cannot be isolated: the pipeline needs a chosen base window and there is none (see checks.base_window).",
+    "checks.outperformance": "SPY and XLK are 400 at the decision date and 126 and 252 sessions earlier (flat except weeks 10..13), so their returns are 0. The stock goes from about 47 (6M ago) and 20 (12M ago) to the last close, so the margin is positive on both horizons.",
+    "checks.rs_line": "Cannot be isolated: the pipeline needs a chosen base window and there is none (see checks.base_window).",
+    "checks.correction_resilience": "Benchmark correction: peak 420 (week 10), trough 340 (week 12), drawdown 1 - 340/420 = 0.190. Stock weeks 10 and 12: 28.85 and 25.85, drawdown 1 - 25.85/28.85 = 0.104 <= 0.8 x 0.190 = 0.152, so the tested correction passes for SPY and the sector ETF (same series).",
+    "metrics.window_weeks": "No eligible window, so none is chosen (null).",
+    "metrics.highest_high": "Highest high, lowest low and depth are those of the 13-week window (weeks 43..55), the shortest window and the base by construction. Highest level 100.",
+    "metrics.lowest_low": "Highest high, lowest low and depth are those of the 13-week window (weeks 43..55), the shortest window and the base by construction. Lowest level 70 (k=2).",
+    "metrics.depth": "(100 - 70) / 100 = 0.30.",
+    "metrics.resistance_level": "No chosen window, no resistance is computed (null).",
+    "metrics.resistance_touches": "No chosen window, no resistance is computed (null)."
+  }
+}

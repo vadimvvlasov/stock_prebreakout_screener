@@ -1,0 +1,43 @@
+{
+  "case": "falling_lows",
+  "chart": "falling_lows.csv",
+  "benchmark": "benchmark_flat.csv",
+  "decision_date": "2024-02-05",
+  "overall_mandatory_passed": false,
+  "checks": {
+    "price_liquidity": "passed",
+    "prior_impulse": "passed",
+    "base_window": "passed",
+    "resistance": "passed",
+    "rising_lows": "failed",
+    "price_position": "passed",
+    "outperformance": "passed",
+    "rs_line": "passed",
+    "correction_resilience": "passed"
+  },
+  "metrics": {
+    "window_weeks": 13,
+    "highest_high": 100.0,
+    "lowest_low": 88.0,
+    "depth": 0.12,
+    "resistance_level": 99.5,
+    "resistance_touches": 4
+  },
+  "notes": {
+    "checks.price_liquidity": "Last close (Monday 2024-02-05) is 99 > 5. Every day of the last 20 has close >= 88 and volume >= 900,000 (generator range 0.9M-1.1M), so each day's dollar volume >= 79M and the 20-day average >= 10M.",
+    "checks.prior_impulse": "Weeks 0..42 are a 4-week zigzag rising 12% per cycle: swing highs at weeks 4c+2 (1.25 m_c) and swing lows at weeks 4c+3 (1.05 m_c) both rise every cycle, so the 26-week window before the base (weeks 17..42) has >= 2 rising swing highs and lows; the week-42 close 71.43 is above its rising 30-week average.",
+    "checks.base_window": "Base weeks 43..55: highest level 100, lowest 88, depth = (HH - LL) / HH = (100 - 88) / 100 = 0.12 <= 0.25. Any longer window contains week 42 (level 71.43), whose depth is >= (100 - 71.43) / 100 = 0.286 > 0.25, so 13 weeks is the only eligible window.",
+    "checks.resistance": "Swing highs k=0 (98), k=4 (100), k=7 (99), k=10 (100): span 2 <= weekly ATR(14) (about 5), one cluster with 4 touches, level median(98, 99, 100, 100) = 99.5.",
+    "checks.rising_lows": "Swing lows k=2 (92), k=5 (90), k=8 (88): both changes are -2, so 0% rising (needs >= 60%) and the slope is negative: failed.",
+    "checks.price_position": "(Monday close 99 - 88) / (100 - 88) = 11/12 = 0.917 (needs >= 0.75).",
+    "checks.outperformance": "SPY and XLK are 400 at the decision date and 126 and 252 sessions earlier (flat except weeks 10..13), so their returns are 0. The stock goes from about 47 (6M ago) and 20 (12M ago) to the last close, so the margin is positive on both horizons.",
+    "checks.rs_line": "Distance 1 - 99/100 = 1% <= 10% (highest weekly close 100, last weekly close 99). Slope: sum of (k - 6) x level = +32 > 0.",
+    "checks.correction_resilience": "Benchmark correction: peak 420 (week 10), trough 340 (week 12), drawdown 1 - 340/420 = 0.190. Stock weeks 10 and 12: 28.85 and 25.85, drawdown 1 - 25.85/28.85 = 0.104 <= 0.8 x 0.190 = 0.152, so the tested correction passes for SPY and the sector ETF (same series).",
+    "metrics.window_weeks": "Base is 13 weeks.",
+    "metrics.highest_high": "Highest high, lowest low and depth are those of the 13-week window (weeks 43..55), the shortest window and the base by construction. Highest level 100.",
+    "metrics.lowest_low": "Highest high, lowest low and depth are those of the 13-week window (weeks 43..55), the shortest window and the base by construction. Lowest level 88 (k=8).",
+    "metrics.depth": "(100 - 88) / 100 = 0.12.",
+    "metrics.resistance_level": "Median of 98, 99, 100, 100 = 99.5.",
+    "metrics.resistance_touches": "Four swing highs in one cluster = 4."
+  }
+}
