@@ -14,11 +14,21 @@ from pathlib import Path
 
 import screener
 from screener.data.batch_fetcher import RateLimitStreakError
+from screener.data.corporate_actions import (
+    ActionExtractor,
+    CorporateActionsIngester,
+    CorporateActionsStore,
+    RawSnapshotReader,
+)
 from screener.data.fetch_history import (
     SymbolInputError,
     read_snapshot_symbols,
     read_symbols_file,
     run_fetch_history,
+)
+from screener.data.ingest_corporate_actions import (
+    RawDirectoryError,
+    ingest_directory,
 )
 from screener.data.snapshot_verify import SnapshotVerifyError, verify
 from screener.data.yfinance_adapter import FetchFunction, yfinance_fetch
@@ -339,6 +349,56 @@ def _run_fetch_history(
     return EXIT_FAILED if result.failed else EXIT_OK
 
 
+def make_ingest_corporate_actions_registrar(clock: Clock) -> Registrar:
+    """Registrar of ``data ingest-corporate-actions``; the clock is injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "ingest-corporate-actions",
+            help="ingest splits and dividends from raw yfinance files (idempotent)",
+        )
+        parser.add_argument(
+            "--data-dir",
+            type=Path,
+            default=Path("data"),
+            help="data directory (default: data); input in <data-dir>/raw/yfinance, "
+            "store in <data-dir>/corporate_actions/corporate_actions.parquet",
+        )
+        parser.add_argument("--raw-dir", type=Path, help="override the raw input")
+        parser.add_argument("--store-path", type=Path, help="override the store file")
+        parser.set_defaults(
+            handler=lambda args: _run_ingest_corporate_actions(args, clock)
+        )
+
+    return register
+
+
+def _run_ingest_corporate_actions(args: argparse.Namespace, clock: Clock) -> int:
+    raw_dir = args.raw_dir or args.data_dir / "raw" / "yfinance"
+    store_path = (
+        args.store_path
+        or args.data_dir / "corporate_actions" / "corporate_actions.parquet"
+    )
+    ingester = CorporateActionsIngester(
+        RawSnapshotReader(),
+        ActionExtractor(),
+        CorporateActionsStore(store_path),
+        clock,
+    )
+    try:
+        result = ingest_directory(raw_dir, ingester)
+    except RawDirectoryError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except KeyboardInterrupt:
+        print("interrupted; stored rows are valid, rerun to continue", file=sys.stderr)
+        return EXIT_INTERRUPTED
+    for failure in result.failures:
+        print(f"{failure.file_name}: {failure.message}", file=sys.stderr)
+    print(f"ok={result.ok} failed={result.failed}")
+    return EXIT_FAILED if result.failed else EXIT_OK
+
+
 def _format_counts(result) -> str:
     return (
         f"ok={result.ok} failed={result.failed} skipped={result.skipped} "
@@ -351,6 +411,7 @@ DATA_REGISTRARS: list[Registrar] = [
     _register_universe_snapshot,
     make_download_nasdaq_trader_registrar(UrllibHttpClient, _utc_now),
     make_fetch_history_registrar(yfinance_fetch, time.sleep, _utc_now),
+    make_ingest_corporate_actions_registrar(_utc_now),
 ]
 
 REGISTRARS: list[Registrar] = [
