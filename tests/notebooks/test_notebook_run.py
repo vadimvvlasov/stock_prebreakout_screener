@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 NOTEBOOKS_DIR = Path("notebooks")
-NOTEBOOKS = sorted(NOTEBOOKS_DIR.glob("0[1-8]_*.py"))
+NOTEBOOKS = sorted(NOTEBOOKS_DIR.glob("0[1-9]_*.py"))
 TIMEOUT_SECONDS = 120
 
 

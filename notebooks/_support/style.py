@@ -25,6 +25,13 @@ HIGHLIGHT = "#ca8a04"
 MUTED = "#64748b"
 FAINT = "#cbd5e1"
 
+# Mandatory check statuses; always shown with a marker too, never colour alone
+CHECK_PASSED = "#0d9488"
+CHECK_FAILED = "#b91c1c"
+CHECK_UNKNOWN = "#f59e0b"
+CHECK_NOT_APPLICABLE = FAINT
+CHECK_MISSING = "#ffffff"
+
 # Distinct colours for an unknown number of groups (clusters), cycled
 CATEGORICAL = (
     "#2563eb",
