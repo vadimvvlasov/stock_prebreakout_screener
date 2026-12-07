@@ -41,6 +41,7 @@ from screener.features.base_windows import (
     enumerate_base_windows,
 )
 from screener.features.best_window import BestWindow, select_best_window
+from screener.features.panel_weeks import weeks_until
 
 REQUIRED_MODE = AdjustmentMode.SPLIT_ADJUSTED
 
@@ -100,11 +101,6 @@ def _check_panel(weekly: WeeklyPanel) -> None:
         )
 
 
-def _weeks_until(weekly: WeeklyPanel, decision_date: dt.date) -> int:
-    """Number of leading panel weeks with ``week_end <= decision_date``."""
-    return sum(1 for end in weekly.week_end if end <= decision_date)
-
-
 def _field(weekly: WeeklyPanel, values: np.ndarray, n: int) -> FloatArray:
     """First ``n`` weeks of a field; incomplete ticker-weeks become ``NaN``."""
     field = np.asarray(values[:, :n], dtype=np.float64)
@@ -153,7 +149,7 @@ def select_best_window_from_panel(
 ) -> PanelBestWindow:
     """Best base window per panel ticker as of ``decision_date``."""
     _check_panel(weekly)
-    n = _weeks_until(weekly, decision_date)
+    n = weeks_until(weekly, decision_date)
     decision_week = weekly.weeks[n - 1] if n else None
 
     windows = enumerate_base_windows(
