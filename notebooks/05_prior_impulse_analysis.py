@@ -119,10 +119,10 @@ def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker Symbol",
+        label="Ticker symbol",
     )
 
-    mo.md(f"**Select Ticker:** {ticker_input}")
+    ticker_input  # noqa: B018
     return (ticker_input,)
 
 

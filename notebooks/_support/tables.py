@@ -1,25 +1,36 @@
 """Table frames of screening runs, shared by notebooks 07 and 08.
 
-Status is always text plus a marker, never colour alone.
+Status is always text plus a marker, never colour alone. Marker and word are
+joined by a no-break space so narrow columns do not split them.
 """
 
 from __future__ import annotations
 
 import pandas as pd
 
-from _support.pipeline import CORRECTIONS, ScreenerRun
+from _support.pipeline import ScreenerRun
+from screener.domain.enums import CheckStatus
+from screener.filters.mandatory import MandatoryCheck
 
-RESULT_LABEL = {True: "✓ Pass", False: "✗ Fail", None: "– Not evaluated"}
+RESULT_LABEL = {
+    CheckStatus.PASSED: "✓\u00a0Pass",
+    CheckStatus.FAILED: "✗\u00a0Fail",
+    CheckStatus.UNKNOWN: "?\u00a0Unknown",
+    CheckStatus.NOT_APPLICABLE: "–\u00a0Not applicable",
+}
+
+
+def check_rows(run: ScreenerRun) -> list[tuple[str, str, str]]:
+    """``(numbered name, result label, reason)`` per check, in ADR-016 order."""
+    return [
+        (f"{i}. {c.name}", RESULT_LABEL[c.status], c.reason)
+        for i, c in enumerate(run.checks, start=1)
+    ]
 
 
 def checks_frame(run: ScreenerRun) -> pd.DataFrame:
     """The nine mandatory checks of one run."""
-    return pd.DataFrame(
-        [
-            {"Check": f.name, "Result": RESULT_LABEL[f.passed], "Details": f.reason}
-            for f in run.filters
-        ]
-    )
+    return pd.DataFrame(check_rows(run), columns=["Check", "Result", "Details"])
 
 
 def score_frame(run: ScreenerRun) -> pd.DataFrame:
@@ -38,15 +49,17 @@ def score_frame(run: ScreenerRun) -> pd.DataFrame:
     )
 
 
-def failed_checks(run: ScreenerRun) -> list[str]:
-    """Names of checks that failed or could not be evaluated.
+def _blocking(check: MandatoryCheck) -> bool:
+    return check.status in (CheckStatus.FAILED, CheckStatus.UNKNOWN)
 
-    An untestable market-corrections check does not block, so it is not listed.
+
+def failed_checks(run: ScreenerRun) -> list[str]:
+    """Numbered names of checks that failed or had unknown input.
+
+    A not-applicable corrections check does not block, so it is not listed.
     """
     return [
-        f.name
-        for f in run.filters
-        if f.passed is False or (f.passed is None and f.name != CORRECTIONS)
+        name for (name, _, _), c in zip(check_rows(run), run.checks) if _blocking(c)
     ]
 
 
@@ -61,8 +74,8 @@ def comparison_frame(runs: list[ScreenerRun]) -> pd.DataFrame:
                 "State": r.state_label,
                 "Score": f"{r.score.total:.1f}" if r.score else "",
                 "Groups scored": f"{r.groups_scored}/6",
-                "Checks passed": f"{sum(f.passed is True for f in r.filters)}"
-                f"/{len(r.filters)}",
+                "Checks passed": f"{sum(not _blocking(c) for c in r.checks)}"
+                f"/{len(r.checks)}",
                 "Failed checks": "; ".join(bad) if bad else "none",
                 "Base weeks": str(r.best.weeks) if r.best else "",
                 "Data": "synthetic" if r.synthetic else "real",

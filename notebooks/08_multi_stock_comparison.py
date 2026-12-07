@@ -40,7 +40,7 @@ def _():
         validate_ticker,
     )
     from _support.pipeline import run_screener
-    from _support.tables import RESULT_LABEL, comparison_frame
+    from _support.tables import check_rows, comparison_frame
 
     MAX_TICKERS = 10
     DEFAULT_TICKERS = "NVDA,AAPL,MSFT,TSLA,GOOGL"
@@ -48,7 +48,7 @@ def _():
     return (
         DEFAULT_TICKERS,
         MAX_TICKERS,
-        RESULT_LABEL,
+        check_rows,
         comparison_frame,
         date,
         get_demo_ticker_suggestions,
@@ -160,7 +160,7 @@ def _(mo):
         ## Comparison
 
         *Groups scored* counts the score groups that had input (of 6). *Failed
-        checks* lists the mandatory checks that failed or could not be evaluated.
+        checks* lists the mandatory checks that failed or had unknown input.
         """
     )
 
@@ -189,15 +189,16 @@ def _(mo):
 
 
 @app.cell
-def _(RESULT_LABEL, mo, runs):
+def _(check_rows, mo, runs):
     """One collapsed section per ticker with its nine checks."""
     _sections = {}
     for _r in runs:
-        if not _r.filters:
+        if not _r.checks:
             _sections[f"{_r.ticker}: {'; '.join(_r.notes)}"] = mo.md("No result.")
             continue
         _lines = "\n".join(
-            f"| {f.name} | {RESULT_LABEL[f.passed]} | {f.reason} |" for f in _r.filters
+            f"| {_name} | {_result} | {_reason} |"
+            for _name, _result, _reason in check_rows(_r)
         )
         _sections[f"{_r.ticker}: {_r.state_label}"] = mo.md(
             "| Check | Result | Details |\n|:--|:--|:--|\n" + _lines

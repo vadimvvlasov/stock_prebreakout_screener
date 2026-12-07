@@ -43,7 +43,7 @@ def _():
         MUTED,
         finish_figure,
     )
-    from _support.ui import header, with_data_label
+    from _support.ui import data_table, header, with_data_label
 
     from screener.calendars.nyse import NyseCalendar
     from screener.data.bar_quality import BarQualityChecker
@@ -52,6 +52,7 @@ def _():
     from screener.data.quality_report import empty_status_counts
 
     return (
+        data_table,
         BASE,
         BarQualityChecker,
         CorporateActionsStore,
@@ -159,10 +160,10 @@ def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker Symbol",
+        label="Ticker symbol",
     )
 
-    mo.md(f"**Select Ticker:** {ticker_input}")
+    ticker_input  # noqa: B018
     return (ticker_input,)
 
 
@@ -212,7 +213,7 @@ def _(BarQualityChecker, NyseCalendar, df):
 
 
 @app.cell
-def _(calendar, df, is_synthetic, mo, pd, quality, with_data_label):
+def _(calendar, data_table, df, is_synthetic, mo, pd, quality, with_data_label):
     """Coverage on the NYSE calendar."""
     _output = None
     if quality is not None:
@@ -230,9 +231,9 @@ def _(calendar, df, is_synthetic, mo, pd, quality, with_data_label):
             mo.vstack(
                 [
                     mo.md("## Coverage"),
-                    mo.ui.table(
+                    data_table(
                         pd.DataFrame(_rows, columns=["Metric", "Value"]),
-                        selection=None,
+                        numeric=["Value"],
                     ),
                 ]
             ),
@@ -242,7 +243,7 @@ def _(calendar, df, is_synthetic, mo, pd, quality, with_data_label):
 
 
 @app.cell
-def _(empty_status_counts, is_synthetic, mo, pd, quality, with_data_label):
+def _(data_table, empty_status_counts, is_synthetic, mo, pd, quality, with_data_label):
     """Bar quality status distribution."""
     _output = None
     if quality is not None:
@@ -258,7 +259,7 @@ def _(empty_status_counts, is_synthetic, mo, pd, quality, with_data_label):
         )
         _output = with_data_label(
             mo.vstack(
-                [mo.md("## Bar Quality Status"), mo.ui.table(_table, selection=None)]
+                [mo.md("## Bar Quality Status"), data_table(_table, numeric=["Bars"])]
             ),
             synthetic=is_synthetic,
         )
@@ -294,14 +295,7 @@ def _(JumpChecker, all_actions, df, ticker):
 
 
 @app.cell
-def _(
-    DEFAULT_JUMP_THRESHOLD,
-    is_synthetic,
-    jumps,
-    mo,
-    pd,
-    with_data_label,
-):
+def _(data_table, DEFAULT_JUMP_THRESHOLD, is_synthetic, jumps, mo, pd, with_data_label):
     """Jump findings table."""
     _output = None
     if jumps is not None:
@@ -324,7 +318,7 @@ def _(
                     for _j in reversed(jumps)
                 ]
             )
-            _body = mo.ui.table(_table, selection=None)
+            _body = data_table(_table, numeric=["Move"])
         _output = with_data_label(mo.vstack([_title, _body]), synthetic=is_synthetic)
     _output  # noqa: B018
 
@@ -385,7 +379,7 @@ def _(
 
 
 @app.cell
-def _(actions_df, mo, validation_error):
+def _(actions_df, data_table, mo, validation_error):
     """Corporate actions table."""
     _output = None
     if not validation_error:
@@ -397,9 +391,7 @@ def _(actions_df, mo, validation_error):
             )
             _table = _table.assign(ex_date=_table["ex_date"].astype(str))
             _table.columns = ["Ex-date", "Type", "Value"]
-            _output = mo.vstack(
-                [mo.md("## Corporate Actions"), mo.ui.table(_table, selection=None)]
-            )
+            _output = mo.vstack([mo.md("## Corporate Actions"), data_table(_table)])
     _output  # noqa: B018
 
 

@@ -98,10 +98,10 @@ def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker Symbol",
+        label="Ticker symbol",
     )
 
-    mo.md(f"**Select Ticker:** {ticker_input}")
+    ticker_input  # noqa: B018
     return (ticker_input,)
 
 
@@ -117,7 +117,7 @@ def _(mo):
         show_value=True,
     )
 
-    mo.md(f"**Lookback Parameter:** {lookback_slider}")
+    lookback_slider  # noqa: B018
     return (lookback_slider,)
 
 
@@ -264,7 +264,7 @@ def _(
                 _points["confirm_idx"][-lookback:],
                 strict=True,
             )
-            for _idx, _price, _confirm in _recent:
+            for _k, (_idx, _price, _confirm) in enumerate(_recent):
                 _y = _price * (1.02 if _marker == "v" else 0.98)
                 _ax.scatter(
                     _idx,
@@ -277,14 +277,16 @@ def _(
                 )
                 # Label with the week the point became known to the screener
                 _label = (
-                    f"conf. {_dates[_confirm]:%d %b}"
+                    f"{_dates[_confirm]:%d %b}"
                     if _confirm < len(_dates)
-                    else "not yet confirmed"
+                    else "unconfirmed"
                 )
                 _ax.annotate(
                     _label,
                     xy=(_idx, _y),
-                    xytext=(0, _offset),
+                    # Neighbours alternate between two heights so labels
+                    # of close swing points do not overlap
+                    xytext=(0, _offset * (1 + _k % 2)),
                     textcoords="offset points",
                     ha="center",
                     va=_va,
@@ -293,10 +295,13 @@ def _(
                 )
 
         format_price_axes(_ax, weekly_df, first_visible(len(weekly_df)))
+        # Head- and footroom (log axis) so the outer labels stay inside the frame
+        _bottom, _top = _ax.get_ylim()
+        _ax.set_ylim(_bottom / 1.1, _top * 1.1)
         _ax.set_ylabel("Price ($)")
         _ax.set_title(
             f"{ticker} — weekly bars with swing points "
-            f"(latest {lookback} of each kind labelled)"
+            f"(latest {lookback} of each kind labelled with the week it was confirmed)"
         )
         _ax.legend(
             handles=[

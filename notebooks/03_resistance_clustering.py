@@ -42,7 +42,7 @@ def _():
         RESISTANCE,
         finish_figure,
     )
-    from _support.ui import header, with_data_label
+    from _support.ui import data_table, header, with_data_label
     from matplotlib.lines import Line2D
 
     from screener.features.atr import atr
@@ -50,6 +50,7 @@ def _():
     from screener.features.swing_points import KIND_HIGH, detect_swing_points
 
     return (
+        data_table,
         CATEGORICAL,
         DEFAULT_DEMO_TICKER,
         FAINT,
@@ -113,10 +114,10 @@ def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker Symbol",
+        label="Ticker symbol",
     )
 
-    mo.md(f"**Select Ticker:** {ticker_input}")
+    ticker_input  # noqa: B018
     return (ticker_input,)
 
 
@@ -132,12 +133,11 @@ def _(mo):
         show_value=True,
     )
 
-    mo.md(
-        f"""
-        **ATR Multiplier:** {atr_multiplier_slider}
-
-        *Higher values group more swing highs together.*
-        """
+    mo.vstack(
+        [
+            atr_multiplier_slider,
+            mo.md("*Higher values group more swing highs together.*"),
+        ]
     )
     return (atr_multiplier_slider,)
 
@@ -374,7 +374,14 @@ def _(
         )
         _handles, _labels = _ax.get_legend_handles_labels()
         _handles += [
-            Line2D([], [], marker="o", ls="", color=CATEGORICAL[0], label="Clustered"),
+            Line2D(
+                [],
+                [],
+                marker="o",
+                ls="",
+                color=CATEGORICAL[0],
+                label="Clustered (colour = cluster)",
+            ),
             Line2D([], [], marker="o", ls="", color=FAINT, label="Not clustered"),
             Line2D([], [], color=MUTED, ls=":", label="Other cluster medians"),
         ]
@@ -391,6 +398,7 @@ def _(
     atr_multiplier,
     atr_value,
     atr_with_multiplier,
+    data_table,
     is_synthetic,
     mo,
     np,
@@ -454,7 +462,7 @@ def _(
                 )
             _parts = [
                 mo.md("### Cluster Breakdown"),
-                mo.ui.table(pd.DataFrame(_rows), selection=None),
+                data_table(pd.DataFrame(_rows), numeric=["Low", "High", "Median"]),
             ]
 
         _output = with_data_label(

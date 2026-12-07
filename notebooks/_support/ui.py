@@ -1,4 +1,4 @@
-"""Shared marimo building blocks: synthetic-data banner and methodology.
+"""Shared marimo building blocks: banner, methodology, tables.
 
 Every chart or table built from synthetic prices carries a visible banner,
 so mock data is never shown as if it were real.
@@ -6,7 +6,10 @@ so mock data is never shown as if it were real.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import marimo as mo
+import pandas as pd
 
 SYNTHETIC_TEXT = (
     "**Synthetic data.** No real market data for this ticker, so the "
@@ -33,4 +36,20 @@ def header(title: str, summary: str, methodology: str) -> object:
             mo.md(f"# {title}\n\n{summary}"),
             mo.accordion({"Methodology": mo.md(methodology)}),
         ]
+    )
+
+
+def data_table(frame: pd.DataFrame, numeric: Iterable[str] = (), **kwargs) -> object:
+    """Read-only table: no dtype row, no index column, numbers right-aligned.
+
+    ``numeric`` names columns that hold numbers formatted as text, so they
+    still line up on the right.
+    """
+    return mo.ui.table(
+        frame.reset_index(drop=True),
+        selection=None,
+        show_data_types=False,
+        show_column_summaries=False,
+        text_justify_columns={c: "right" for c in numeric},
+        **kwargs,
     )

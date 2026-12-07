@@ -42,12 +42,13 @@ def _():
         MOVING_AVERAGE,
         finish_figure,
     )
-    from _support.ui import header, with_data_label
+    from _support.ui import data_table, header, with_data_label
 
     from screener.features.base_windows import enumerate_base_windows
     from screener.features.trend_ma import sma
 
     return (
+        data_table,
         BASE,
         DEFAULT_DEMO_TICKER,
         FAINT,
@@ -107,10 +108,10 @@ def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker Symbol",
+        label="Ticker symbol",
     )
 
-    mo.md(f"**Select Ticker:** {ticker_input}")
+    ticker_input  # noqa: B018
     return (ticker_input,)
 
 
@@ -303,10 +304,12 @@ def _(
         _depth_ax.bar(_lengths, _depths, color=_colors, width=0.8)
         _depth_ax.axhline(25, color="black", linewidth=1, linestyle=":")
         _depth_ax.text(
-            _lengths.max() + 0.6 if len(_lengths) else 52,
+            1.0,
             25,
-            "25% limit",
+            " 25% limit",
+            transform=_depth_ax.get_yaxis_transform(),
             va="center",
+            ha="left",
             fontsize=9,
         )
         _depth_ax.set_xlabel("Window length (weeks)")
@@ -327,6 +330,7 @@ def _(
 @app.cell
 def _(
     base_windows,
+    data_table,
     is_synthetic,
     mo,
     pd,
@@ -378,7 +382,10 @@ def _(
             ]
             _parts += [
                 mo.md("### Eligible Bases (longest first)"),
-                mo.ui.table(pd.DataFrame(_rows), selection=None),
+                data_table(
+                    pd.DataFrame(_rows),
+                    numeric=["Depth", "Highest high", "Lowest low"],
+                ),
             ]
 
         _output = with_data_label(mo.vstack(_parts), synthetic=is_synthetic)

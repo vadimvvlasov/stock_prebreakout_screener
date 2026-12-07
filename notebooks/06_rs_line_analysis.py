@@ -110,10 +110,10 @@ def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker Symbol",
+        label="Ticker symbol",
     )
 
-    mo.md(f"**Select Ticker:** {ticker_input}")
+    ticker_input  # noqa: B018
     return (ticker_input,)
 
 
@@ -315,8 +315,18 @@ def _(
             linestyles=["-", ":"],
             linewidth=1.2,
         )
-        _ax_rs.text(_n - 52, _top, " 52-week high", va="bottom", fontsize=9)
-        _ax_rs.text(_n - 52, _top * 0.9, " −10% limit", va="top", fontsize=9)
+        # Labels outside the plot area, right of the frame, so the RS line
+        # never covers them
+        for _y, _text in ((_top, " 52-week high"), (_top * 0.9, " −10% limit")):
+            _ax_rs.text(
+                1.0,
+                _y,
+                _text,
+                transform=_ax_rs.get_yaxis_transform(),
+                va="center",
+                ha="left",
+                fontsize=9,
+            )
 
         # Slope window and its least-squares fit
         _xs = _x[-base_weeks:]
