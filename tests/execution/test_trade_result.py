@@ -229,7 +229,7 @@ def test_non_closed_signals_are_kept_with_nan_values():
             (SimulationStatus.NOT_ENTERED, None, None, math.nan),
             _closed(TradeOutcome.TARGET, TARGET),
             (SimulationStatus.OPEN, None, None, math.nan),
-            (SimulationStatus.MISSING_BAR, None, date(2024, 1, 3), math.nan),
+            (SimulationStatus.UNRESOLVED, None, date(2024, 1, 3), math.nan),
         ]
     )
     entries = _entries(4)
@@ -240,7 +240,7 @@ def test_non_closed_signals_are_kept_with_nan_values():
         SimulationStatus.NOT_ENTERED,
         SimulationStatus.CLOSED,
         SimulationStatus.OPEN,
-        SimulationStatus.MISSING_BAR,
+        SimulationStatus.UNRESOLVED,
     ]
     assert list(result.outcome) == [None, TradeOutcome.TARGET, None, None]
     for name in VALUE_FIELDS:

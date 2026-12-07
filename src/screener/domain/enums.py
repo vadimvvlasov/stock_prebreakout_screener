@@ -50,7 +50,7 @@ class SimulationStatus(StrEnum):
 
     CLOSED = "closed"
     OPEN = "open"
-    MISSING_BAR = "missing_bar"
+    UNRESOLVED = "unresolved"
     NOT_ENTERED = "not_entered"
 
 

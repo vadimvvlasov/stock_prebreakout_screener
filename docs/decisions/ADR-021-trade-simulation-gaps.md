@@ -12,8 +12,8 @@ execution price when a gap passes through a level.
 
 This record decides Q14 for `src/screener/execution/trade_simulator.py`
 (`simulate_trades`, task #49). Its inputs are the entries of ADR-020 (#48).
-The time-exit price is Q15 (#50); the final rule for missing quotes is Q16
-(#51).
+The time-exit price is Q15 (#50); the missing-quote rule is Q16 (ADR-023,
+#51).
 
 ## Decision
 
@@ -43,12 +43,12 @@ The time-exit price is Q15 (#50); the final rule for missing quotes is Q16
     date `>= horizon_end_date`;
   - `open`: no exit and the panel ends before `horizon_end_date`. It is not a
     time exit, because sessions inside the horizon are still unknown;
-  - `missing_bar`: a session inside the horizon, before any exit, has an
+  - `unresolved` (was `missing_bar`, replaced by ADR-023): a session inside the horizon, before any exit, has an
     open, high, low or close that is NaN, infinite or `<= 0`. The walk stops
     on that session; the bar is not skipped or filled, and outcome and exit
     price stay empty. The same status is used when the panel runs past the
-    horizon but has no session inside it. #51 replaces this with the final
-    missing-quote rule (Q16);
+    horizon but has no session inside it. ADR-023 (#51) fixes this rule and
+    adds corporate events as further causes;
   - `not_entered`: the ADR-020 status is not `entered`. The signal is kept in
     the result, never dropped.
 - The walk reads only panel columns: no clock and no data outside the panel.
@@ -80,10 +80,9 @@ trades can be counted separately. The time-exit price is now set by ADR-022
 (the close of the last horizon session). Gap fills make losses on gap-downs larger
 than 1R and gains on gap-ups larger than 2R, which the metrics in #50 must
 handle. Stop first on collisions biases results slightly down, which is the
-intended conservative choice. A `missing_bar` trade has no outcome until #51
-decides the missing-quote rule. Closed results do not change when later
+intended conservative choice. An `unresolved` trade has no outcome (ADR-023). Closed results do not change when later
 sessions are appended (no look-ahead); an `open` trade can become `closed` or
-`missing_bar` without its earlier fields changing.
+`unresolved` without its earlier fields changing.
 
 ## Status
 

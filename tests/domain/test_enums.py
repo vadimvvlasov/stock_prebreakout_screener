@@ -45,7 +45,7 @@ EXPECTED_VALUES = [
             "invalid_levels",
         ],
     ),
-    (SimulationStatus, ["closed", "open", "missing_bar", "not_entered"]),
+    (SimulationStatus, ["closed", "open", "unresolved", "not_entered"]),
     (
         PitLabel,
         [

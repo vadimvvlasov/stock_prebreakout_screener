@@ -47,7 +47,7 @@ numeric defaults are initial values, not calibrated (#202).
   `net_return = net_pnl / entry_fill`, `gross_r = gross_pnl / risk`,
   `net_r = net_pnl / risk`. `risk` is the ADR-020 R (`entry − stop`, before
   costs) and is never recomputed from fills. `not_entered`, `open` and
-  `missing_bar` signals are kept with NaN values.
+  `unresolved` signals are kept with NaN values.
 - **Defaults and versioning.** `ExecutionModel(version, slippage_bps,
   commission_bps)` is one frozen config object; the default is
   `exec-v1` with `slippage_bps = 10` and `commission_bps = 0`. Zero is allowed
