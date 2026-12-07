@@ -76,7 +76,8 @@ The time-exit price is Q15 (#50); the final rule for missing quotes is Q16
 ## Consequences
 
 Each signal maps to exactly one status, so entered, open and data-limited
-trades can be counted separately. Gap fills make losses on gap-downs larger
+trades can be counted separately. The time-exit price is now set by ADR-022
+(the close of the last horizon session). Gap fills make losses on gap-downs larger
 than 1R and gains on gap-ups larger than 2R, which the metrics in #50 must
 handle. Stop first on collisions biases results slightly down, which is the
 intended conservative choice. A `missing_bar` trade has no outcome until #51
