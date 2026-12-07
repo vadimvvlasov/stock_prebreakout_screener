@@ -49,11 +49,13 @@ from screener.features.base_windows import (
     IntArray,
 )
 from screener.features.panel_checks import check_panels
+from screener.features.panel_days import daily_field
 from screener.features.relative_strength_line_panel import BenchmarkResolving
 from screener.features.score import DEFAULT_SCORERS, DEFAULT_WEIGHTS, GroupScorer
 from screener.features.score_panel import (
     CorrectionsSource,
     OutperformanceSource,
+    PanelScores,
     TickerScore,
     score_candidates_from_panel,
 )
@@ -87,6 +89,17 @@ def _snapshot_values(score: TickerScore) -> tuple[float, float, float, int]:
         score.window.highest_high,
         score.window.lowest_low,
         score.window.duration_weeks,
+    )
+
+
+def snapshot_from_scores(scores: PanelScores) -> WeeklySnapshot:
+    """Chosen window and its resistance per ticker of ``score_candidates_from_panel``."""
+    values = [_snapshot_values(score) for score in scores.tickers]
+    return WeeklySnapshot(
+        resistance=np.array([v[0] for v in values], dtype=np.float64),
+        highest_high=np.array([v[1] for v in values], dtype=np.float64),
+        lowest_low=np.array([v[2] for v in values], dtype=np.float64),
+        duration_weeks=np.array([v[3] for v in values], dtype=np.int64),
     )
 
 
@@ -132,13 +145,7 @@ class ScoredSnapshotSource:
             max_weeks=self._max_weeks,
             max_depth=self._max_depth,
         )
-        values = [_snapshot_values(score) for score in scores.tickers]
-        return WeeklySnapshot(
-            resistance=np.array([v[0] for v in values], dtype=np.float64),
-            highest_high=np.array([v[1] for v in values], dtype=np.float64),
-            lowest_low=np.array([v[2] for v in values], dtype=np.float64),
-            duration_weeks=np.array([v[3] for v in values], dtype=np.int64),
-        )
+        return snapshot_from_scores(scores)
 
 
 # --- 2. carry-forward to days ---------------------------------------------------
@@ -253,11 +260,17 @@ class PanelFrozenBase:
     frozen: FrozenBase
 
 
-def _daily_close(weekly: WeeklyPanel, daily: Panel) -> FloatArray:
-    """Daily close shaped ``(weekly tickers, daily days)``; a copy."""
-    rows = [daily.tickers.index(t) for t in weekly.tickers]
-    close = np.asarray(daily.close, dtype=np.float64)
-    return close[rows, :].reshape(len(rows), len(daily.dates))
+def check_boundaries(
+    weekly: WeeklyPanel, daily: Panel, boundaries: PanelFrozenBase
+) -> None:
+    """Raise ``ValueError`` when ``boundaries`` were built for other panels."""
+    if boundaries.tickers != tuple(weekly.tickers):
+        raise ValueError(
+            f"boundaries tickers {boundaries.tickers} != weekly tickers "
+            f"{tuple(weekly.tickers)}"
+        )
+    if boundaries.dates != tuple(daily.dates):
+        raise ValueError("boundaries dates differ from the daily panel dates")
 
 
 def frozen_boundaries_from_panel(
@@ -266,7 +279,7 @@ def frozen_boundaries_from_panel(
     """Live boundaries per day, frozen at the first close above resistance."""
     live = live_boundaries_from_panel(weekly, daily, source)
     frozen = freeze_base_boundaries(
-        _daily_close(weekly, daily),
+        daily_field(daily, weekly.tickers, daily.close),
         live.resistance,
         live.highest_high,
         live.lowest_low,

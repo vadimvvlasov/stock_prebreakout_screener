@@ -41,7 +41,7 @@ from screener.features.base_windows import (
     enumerate_base_windows,
 )
 from screener.features.best_window import BestWindow, select_best_window
-from screener.features.panel_weeks import weeks_until
+from screener.features.panel_weeks import weekly_field, weeks_until
 
 REQUIRED_MODE = AdjustmentMode.SPLIT_ADJUSTED
 
@@ -101,14 +101,8 @@ def _check_panel(weekly: WeeklyPanel) -> None:
         )
 
 
-def _field(weekly: WeeklyPanel, values: np.ndarray, n: int) -> FloatArray:
-    """First ``n`` weeks of a field; incomplete ticker-weeks become ``NaN``."""
-    field = np.asarray(values[:, :n], dtype=np.float64)
-    complete = np.asarray(weekly.complete[:, :n], dtype=bool)
-    return np.where(complete, field, np.nan)
-
-
-def _window_ref(windows: BaseWindows, row: int, col: int) -> ScoredWindowRef:
+def window_ref(windows: BaseWindows, row: int, col: int) -> ScoredWindowRef:
+    """Window ``col`` of ticker ``row`` as a ``ScoredWindowRef``."""
     return ScoredWindowRef(
         duration_weeks=int(windows.lengths[col]),
         start_idx=int(windows.start_idx[row, col]),
@@ -133,7 +127,7 @@ def _score_windows(
 ) -> FloatArray:
     scores = np.full(windows.eligible.shape, np.nan)
     for row, col in zip(*np.nonzero(windows.eligible), strict=True):
-        ref = _window_ref(windows, int(row), int(col))
+        ref = window_ref(windows, int(row), int(col))
         scores[row, col] = _as_score(scorer.score(tickers[row], decision_date, ref))
     return scores
 
@@ -153,8 +147,8 @@ def select_best_window_from_panel(
     decision_week = weekly.weeks[n - 1] if n else None
 
     windows = enumerate_base_windows(
-        _field(weekly, weekly.high, n),
-        _field(weekly, weekly.low, n),
+        weekly_field(weekly, weekly.high, n),
+        weekly_field(weekly, weekly.low, n),
         min_weeks=min_weeks,
         max_weeks=max_weeks,
         max_depth=max_depth,
