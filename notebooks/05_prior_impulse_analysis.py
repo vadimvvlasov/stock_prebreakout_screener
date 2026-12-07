@@ -22,8 +22,6 @@ app = marimo.App(width="full")
 @app.cell
 def _():
     """Import required modules."""
-    from datetime import date, timedelta
-
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
@@ -43,7 +41,7 @@ def _():
         UP,
         finish_figure,
     )
-    from _support.ui import header, with_data_label
+    from _support.ui import as_of_picker, header, history_start, with_data_label
 
     from screener.features.base_windows import enumerate_base_windows
     from screener.features.prior_impulse import detect_prior_impulse
@@ -63,7 +61,7 @@ def _():
         KIND_LOW,
         MUTED,
         UP,
-        date,
+        as_of_picker,
         detect_prior_impulse,
         detect_swing_points,
         draw_candles,
@@ -73,11 +71,11 @@ def _():
         format_price_axes,
         get_demo_ticker_suggestions,
         header,
+        history_start,
         load_ticker_data,
         mo,
         np,
         plt,
-        timedelta,
         validate_ticker,
         with_data_label,
     )
@@ -109,29 +107,45 @@ def _(header):
 
         The base start comes from the longest eligible base window (13–52
         weeks, depth ≤ 25%), as in notebook 04.
+
+        **Controls.** *As of* replays the analysis on a past day: no bar after
+        it is read. On recent data a stock may have no eligible base; try an
+        earlier date (for example AAPL on 2015-03-06 or MSFT on 2015-08-21).
+        The impulse range defaults to the spec value (13–26 weeks); other
+        values are for exploration only.
         """,
     )
 
 
 @app.cell
-def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
-    """Create ticker input widget."""
+def _(DEFAULT_DEMO_TICKER, as_of_picker, get_demo_ticker_suggestions, mo):
+    """Ticker, as-of date and impulse window range."""
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
         label="Ticker symbol",
     )
+    as_of_input = as_of_picker()
+    impulse_input = mo.ui.range_slider(
+        start=6,
+        stop=40,
+        value=[13, 26],
+        show_value=True,
+        label="Impulse window, weeks (spec 13–26)",
+    )
 
-    ticker_input  # noqa: B018
-    return (ticker_input,)
+    mo.hstack([ticker_input, as_of_input, impulse_input], justify="start", gap=2)
+    return as_of_input, impulse_input, ticker_input
 
 
 @app.cell
-def _(ticker_input, validate_ticker):
-    """Validate ticker input."""
+def _(as_of_input, impulse_input, ticker_input, validate_ticker):
+    """Validate ticker input and read the controls."""
     ticker = ticker_input.value.strip().upper()
     validation_error = validate_ticker(ticker)
-    return ticker, validation_error
+    as_of = as_of_input.value
+    impulse_min, impulse_max = (int(w) for w in impulse_input.value)
+    return as_of, impulse_max, impulse_min, ticker, validation_error
 
 
 @app.cell
@@ -144,20 +158,18 @@ def _(mo, validation_error):
 
 
 @app.cell
-def _(date, load_ticker_data, ticker, timedelta, validation_error):
+def _(as_of, history_start, load_ticker_data, ticker, validation_error):
     """Load ticker data with synthetic fallback."""
     if validation_error:
         df = None
         is_synthetic = False
     else:
         # Ten years: the 30-week MA and the impulse window sit before the base
-        end_date = date.today()
-        start_date = end_date - timedelta(days=10 * 365)
 
         df = load_ticker_data(
             ticker=ticker,
-            start_date=start_date,
-            end_date=end_date,
+            start_date=history_start(as_of, 10),
+            end_date=as_of,
         )
 
         is_synthetic = df.attrs.get("synthetic", False) if df is not None else False
@@ -201,6 +213,8 @@ def _(enumerate_base_windows, np, validation_error, weekly_df):
 def _(
     base_start_idx,
     detect_prior_impulse,
+    impulse_max,
+    impulse_min,
     np,
     validation_error,
     weekly_df,
@@ -214,8 +228,8 @@ def _(
             weekly_df["Low"].values.reshape(1, -1),
             weekly_df["Close"].values.reshape(1, -1),
             np.array([base_start_idx], dtype=np.int64),
-            min_weeks=13,
-            max_weeks=26,
+            min_weeks=impulse_min,
+            max_weeks=impulse_max,
         )
     return (prior_impulse,)
 
@@ -244,20 +258,22 @@ def _(KIND_HIGH, KIND_LOW, detect_swing_points, prior_impulse, weekly_df):
 
 
 @app.cell
-def _(base_start_idx, mo, validation_error, weekly_df):
+def _(as_of, base_start_idx, impulse_max, mo, validation_error, weekly_df):
     """Explain why the analysis cannot run."""
     _msg = None
     if not validation_error and weekly_df is not None:
-        if len(weekly_df) < 39:
-            # At least 13 base weeks plus 26 impulse weeks
+        _needed = 13 + impulse_max  # shortest base plus the longest impulse
+        if len(weekly_df) < _needed:
             _msg = mo.callout(
-                "Insufficient data for prior impulse analysis (need at least 39 weeks)",
+                "Insufficient data for prior impulse analysis "
+                f"(need at least {_needed} weeks)",
                 kind="warn",
             )
         elif base_start_idx is None:
             _msg = mo.callout(
                 "No eligible base (every 13–52 week window is deeper than 25%), "
-                "so there is no base start to look back from.",
+                f"so there is no base start to look back from as of {as_of:%Y-%m-%d}. "
+                "Try an earlier as-of date.",
                 kind="warn",
             )
     _msg  # noqa: B018
@@ -273,9 +289,12 @@ def _(
     KIND_LOW,
     MUTED,
     UP,
+    as_of,
     base_start_idx,
     draw_candles,
     finish_figure,
+    impulse_max,
+    impulse_min,
     first_visible,
     format_price_axes,
     impulse_swings,
@@ -322,13 +341,14 @@ def _(
                 )
         else:
             # The searched range, so the reader sees where nothing qualified
-            _start = max(0, base_start_idx - 26)
+            _start = max(0, base_start_idx - impulse_max)
             _ax.axvspan(
                 _start - 0.5,
                 base_start_idx - 0.5,
                 color=MUTED,
                 alpha=0.1,
-                label="Searched range (13–26 weeks), not qualified",
+                label=f"Searched range ({impulse_min}–{impulse_max} weeks), "
+                "not qualified",
             )
 
         _ax.axvspan(
@@ -349,7 +369,10 @@ def _(
         format_price_axes(_ax, weekly_df, first_visible(_n, _start))
         _ax.set_ylabel("Price ($)")
         _status = "qualified" if _qualified else "not qualified"
-        _ax.set_title(f"{ticker} — prior impulse before the base ({_status})")
+        _ax.set_title(
+            f"{ticker} — prior impulse before the base ({_status}), "
+            f"as of {as_of:%Y-%m-%d}"
+        )
         _ax.legend(loc="upper left")
         _output = with_data_label(
             finish_figure(_fig, synthetic=is_synthetic), synthetic=is_synthetic
@@ -360,6 +383,8 @@ def _(
 @app.cell
 def _(
     base_start_idx,
+    impulse_max,
+    impulse_min,
     is_synthetic,
     mo,
     prior_impulse,
@@ -399,7 +424,7 @@ def _(
             _text = f"""
             ## ✗ Prior Impulse Not Qualified
 
-            No window of 13–26 weeks before the base start ({_base_start})
+            No window of {impulse_min}–{impulse_max} weeks before the base start ({_base_start})
             meets every rule. At least one of these failed:
 
             - fewer than 2 strictly rising swing highs

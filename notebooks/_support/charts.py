@@ -69,7 +69,11 @@ def weekly_chart(run: ScreenerRun, title: str | None = None) -> Figure:
     fig, ax = plt.subplots(figsize=FIG_PRICE)
     draw_run(ax, run)
     ax.set_ylabel("Price ($)")
-    ax.set_title(title or f"{run.ticker} — weekly bars (completed weeks)")
+    last = run.weekly.index[-1]
+    ax.set_title(
+        title
+        or f"{run.ticker} — completed weekly bars up to the week of {last:%Y-%m-%d}"
+    )
     if ax.get_legend_handles_labels()[0]:
         ax.legend(loc="upper left")
     return finish_figure(fig, synthetic=run.synthetic)

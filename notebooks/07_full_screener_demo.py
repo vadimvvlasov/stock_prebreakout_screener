@@ -23,6 +23,10 @@ def _(mo):
         One ticker, end to end: **nine mandatory checks**, a **quality score** over
         six groups, and the **candidate state**.
 
+        Pick a **historical scenario** (a past day on which a demo ticker was a
+        candidate, found by replaying the screener on real data) or set the
+        ticker and *as of* date yourself. No bar after the as-of day is read.
+
         This is an analytical view of rule results. A state or score is not a buy
         recommendation and not a probability of success.
         """
@@ -32,8 +36,6 @@ def _(mo):
 @app.cell
 def _():
     """Import required modules."""
-    from datetime import date, timedelta
-
     import marimo as mo
     import matplotlib.pyplot as plt
     from _support.charts import weekly_chart
@@ -43,43 +45,68 @@ def _():
         load_ticker_data,
         validate_ticker,
     )
-    from _support.pipeline import run_screener
+    from _support.scenarios import HISTORY_YEARS, load_scenarios, screen_as_of
     from _support.tables import checks_frame, score_frame
+    from _support.ui import as_of_picker, history_start
 
     return (
         DEFAULT_DEMO_TICKER,
+        HISTORY_YEARS,
+        as_of_picker,
         checks_frame,
-        date,
         get_demo_ticker_suggestions,
+        history_start,
+        load_scenarios,
         load_ticker_data,
         mo,
         plt,
-        run_screener,
         score_frame,
-        timedelta,
+        screen_as_of,
         validate_ticker,
         weekly_chart,
     )
 
 
 @app.cell
-def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
-    """Create ticker input widget."""
-    ticker_input = mo.ui.text(
-        value=DEFAULT_DEMO_TICKER,
-        placeholder=f"e.g., {get_demo_ticker_suggestions()}",
-        label="Ticker symbol",
+def _(load_scenarios, mo):
+    """Scenario picker: today, or a stored historical candidate day."""
+    CURRENT = "Today (latest data)"
+    scenario_input = mo.ui.dropdown(
+        options={CURRENT: None, **{s.label: s for s in load_scenarios()}},
+        value=CURRENT,
+        label="Scenario",
     )
-    ticker_input  # noqa: B018
-    return (ticker_input,)
+    scenario_input  # noqa: B018
+    return (scenario_input,)
 
 
 @app.cell
-def _(ticker_input, validate_ticker):
+def _(
+    DEFAULT_DEMO_TICKER,
+    as_of_picker,
+    get_demo_ticker_suggestions,
+    mo,
+    scenario_input,
+):
+    """Ticker and as-of date, preset by the chosen scenario."""
+    _scenario = scenario_input.value
+    ticker_input = mo.ui.text(
+        value=_scenario.ticker if _scenario else DEFAULT_DEMO_TICKER,
+        placeholder=f"e.g., {get_demo_ticker_suggestions()}",
+        label="Ticker symbol",
+    )
+    as_of_input = as_of_picker(_scenario.as_of if _scenario else None)
+    mo.hstack([ticker_input, as_of_input], justify="start", gap=2)
+    return as_of_input, ticker_input
+
+
+@app.cell
+def _(as_of_input, ticker_input, validate_ticker):
     """Validate ticker input."""
     ticker = ticker_input.value.strip().upper()
     validation_error = validate_ticker(ticker)
-    return ticker, validation_error
+    as_of = as_of_input.value
+    return as_of, ticker, validation_error
 
 
 @app.cell
@@ -90,13 +117,21 @@ def _(mo, validation_error):
 
 
 @app.cell
-def _(date, load_ticker_data, ticker, timedelta, validation_error):
+def _(
+    HISTORY_YEARS,
+    as_of,
+    history_start,
+    load_ticker_data,
+    ticker,
+    validation_error,
+):
     """Load the stock and its benchmarks (SPY, and XLK as the sector ETF)."""
     if validation_error:
         frames = None
     else:
-        _end = date.today()
-        _start = _end - timedelta(days=6 * 365)
+        # One spare year; screen_as_of keeps the last HISTORY_YEARS
+        _end = as_of
+        _start = history_start(as_of, HISTORY_YEARS + 1)
         frames = {
             "stock": load_ticker_data(ticker, _start, _end),
             "spy": load_ticker_data("SPY", _start, _end),
@@ -132,15 +167,16 @@ def _(frames, mo):
 
 
 @app.cell
-def _(frames, run_screener, ticker):
+def _(as_of, frames, screen_as_of, ticker):
     """Run the screener once; every cell below reads this result."""
     run = (
         None
         if frames is None
-        else run_screener(
+        else screen_as_of(
             ticker,
             frames["stock"],
             {"spy": frames["spy"], "sector": frames["sector"], "industry": None},
+            as_of,
         )
     )
     return (run,)
