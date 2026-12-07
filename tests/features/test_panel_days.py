@@ -9,7 +9,7 @@ from datetime import date
 import numpy as np
 import pytest
 
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.domain.enums import AdjustmentMode
 from screener.features.panel_days import daily_field, days_until
 
@@ -23,6 +23,7 @@ def panel():
         tickers=("AAA",),
         dates=DAYS,
         open=c, high=c, low=c, close=c, volume=c,
+        quality=np.full(c.shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash="synthetic",
@@ -50,6 +51,7 @@ def test_daily_field_rows_follow_given_tickers_and_are_a_copy():
         tickers=("AAA", "BBB"),
         dates=DAYS,
         open=values, high=values, low=values, close=values, volume=values,
+        quality=np.full(values.shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash="synthetic",

@@ -42,7 +42,7 @@ from screener.data.classification import COLUMNS as CLASS_COLUMNS
 from screener.data.classification import ClassificationLookup
 from screener.data.gics_etf_mapping import COLUMNS as MAP_COLUMNS
 from screener.data.gics_etf_mapping import EtfLookup
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.data.weekly_resampler import WeeklyPanel
 from screener.domain.enums import AdjustmentMode
 from screener.features.benchmark_corrections import (
@@ -151,6 +151,7 @@ def daily(closes=None, days=DAYS, mode=AdjustmentMode.SPLIT_ADJUSTED, snap="hash
         dates=tuple(days),
         open=c.copy(), high=c.copy(), low=c.copy(), close=c,
         volume=np.full(c.shape, 1000.0),
+        quality=np.full(c.shape, VALID, dtype=np.int8),
         mode=mode,
         snapshot_id="snap",
         snapshot_hash=snap,

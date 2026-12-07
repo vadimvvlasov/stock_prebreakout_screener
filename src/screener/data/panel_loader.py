@@ -32,11 +32,21 @@ from screener.calendars.protocol import TradingCalendar
 from screener.data.bar_quality import BAR_COLUMNS
 from screener.data.snapshot_freeze import MANIFEST_NAME, SnapshotError
 from screener.data.snapshot_verify import VerifyResult, verify
-from screener.domain.enums import AdjustmentMode
+from screener.domain.enums import AdjustmentMode, BarQuality
 
 FIELDS = ("open", "high", "low", "close", "volume")
 BARS_DIR = "bars"
 BARS_SUFFIX = ".parquet"
+BAR_QUALITY_DIR = "bar_quality"
+STATUS_COLUMN = "status"
+
+# Int codes of the quality mask. A grid cell without a bar is NO_BAR, never VALID.
+NO_BAR = 0
+QUALITY_CODES: Mapping[BarQuality | str, int] = {
+    **{status: code for code, status in enumerate(BarQuality, start=1)},
+    "no_bar": NO_BAR,
+}
+VALID = QUALITY_CODES[BarQuality.VALID]
 
 
 class SnapshotNotVerifiedError(SnapshotError):
@@ -82,6 +92,14 @@ class BarOffCalendarError(PanelLoadError):
     pass
 
 
+class MissingQualityError(PanelLoadError):
+    """A symbol in coverage has no bar quality file."""
+
+
+class QualityFormatError(PanelLoadError):
+    """A bar quality file does not have the documented format."""
+
+
 class BarSource(Protocol):
     def read(
         self, snapshot_dir: Path, mode: AdjustmentMode, symbol: str
@@ -101,6 +119,25 @@ class ParquetBarSource:
             return pd.read_parquet(path)
         except Exception as error:
             raise BarsFormatError(f"{symbol}: unreadable bars file: {error}") from error
+
+
+class QualitySource(Protocol):
+    def read(self, snapshot_dir: Path, symbol: str) -> pd.DataFrame: ...
+
+
+class ParquetQualitySource:
+    """Reads ``bar_quality/<SYMBOL>.parquet``."""
+
+    def read(self, snapshot_dir: Path, symbol: str) -> pd.DataFrame:
+        path = snapshot_dir / BAR_QUALITY_DIR / f"{symbol}{BARS_SUFFIX}"
+        if not path.is_file():
+            raise MissingQualityError(f"{symbol}: no bar quality file {path.name}")
+        try:
+            return pd.read_parquet(path)
+        except Exception as error:
+            raise QualityFormatError(
+                f"{symbol}: unreadable bar quality file: {error}"
+            ) from error
 
 
 @dataclass(frozen=True)
@@ -211,6 +248,38 @@ class BarFrameValidator:
             raise BarsFormatError(f"{symbol}: non-numeric bar values") from error
 
 
+class QualityFrameValidator:
+    """Checks one ticker's quality frame against its bars; returns int codes."""
+
+    def codes(
+        self, symbol: str, frame: pd.DataFrame, bar_dates: list[dt.date]
+    ) -> list[int]:
+        if STATUS_COLUMN not in frame.columns:
+            raise QualityFormatError(f"{symbol}: quality file has no status column")
+        index = frame.index
+        if not isinstance(index, pd.DatetimeIndex):
+            raise QualityFormatError(f"{symbol}: quality index is not a DatetimeIndex")
+        if index.tz is not None:
+            raise QualityFormatError(f"{symbol}: quality index is not tz-naive")
+        if not index.is_unique:
+            raise QualityFormatError(f"{symbol}: quality index has duplicate dates")
+        if not index.is_monotonic_increasing:
+            raise QualityFormatError(f"{symbol}: quality index is not sorted")
+        if [ts.date() for ts in index] != bar_dates or (
+            index != index.normalize()
+        ).any():
+            raise QualityFormatError(f"{symbol}: quality dates differ from bars dates")
+        result: list[int] = []
+        for value in frame[STATUS_COLUMN]:
+            try:
+                result.append(QUALITY_CODES[BarQuality(value)])
+            except ValueError as error:
+                raise QualityFormatError(
+                    f"{symbol}: unknown quality status {value!r}"
+                ) from error
+        return result
+
+
 @dataclass(frozen=True)
 class Panel:
     tickers: tuple[str, ...]
@@ -220,15 +289,28 @@ class Panel:
     low: np.ndarray
     close: np.ndarray
     volume: np.ndarray
+    quality: np.ndarray  # int codes of QUALITY_CODES, same shape as close
     mode: AdjustmentMode
     snapshot_id: str
     snapshot_hash: str
 
+    def valid_mask(self) -> np.ndarray:
+        """True only where the bar is ``valid``; every other status is False."""
+        return self.quality == VALID
+
 
 class PanelBuilder:
-    def __init__(self, source: BarSource, validator: BarFrameValidator | None = None):
+    def __init__(
+        self,
+        source: BarSource,
+        validator: BarFrameValidator | None = None,
+        quality_source: QualitySource | None = None,
+        quality_validator: QualityFrameValidator | None = None,
+    ):
         self._source = source
         self._validator = validator or BarFrameValidator()
+        self._quality_source = quality_source or ParquetQualitySource()
+        self._quality_validator = quality_validator or QualityFrameValidator()
 
     def build(
         self,
@@ -240,20 +322,26 @@ class PanelBuilder:
         tickers = manifest.coverage.symbols
         column_of = {day: i for i, day in enumerate(dates)}
         grid = np.full((len(BAR_COLUMNS), len(tickers), len(dates)), np.nan)
+        quality = np.full((len(tickers), len(dates)), NO_BAR, dtype=np.int8)
         for row, symbol in enumerate(tickers):
             frame = self._source.read(snapshot_dir, mode, symbol)
             bar_dates = self._validator.validate(symbol, frame)
             values = self._validator.values(symbol, frame)
+            codes = self._quality_validator.codes(
+                symbol, self._quality_source.read(snapshot_dir, symbol), bar_dates
+            )
             for position, day in enumerate(bar_dates):
                 if day not in column_of:
                     raise BarOffCalendarError(
                         f"{symbol}: bar on {day} is not a session of the panel"
                     )
                 grid[:, row, column_of[day]] = values[position]
+                quality[row, column_of[day]] = codes[position]
         arrays = {name: grid[k].copy() for k, name in enumerate(FIELDS)}
         return Panel(
             tickers=tickers,
             dates=dates,
+            quality=quality,
             mode=mode,
             snapshot_id=manifest.snapshot_id,
             snapshot_hash=manifest.snapshot_hash,
@@ -266,6 +354,7 @@ def load_panel(
     mode: AdjustmentMode,
     calendar: TradingCalendar,
     source: BarSource | None = None,
+    quality_source: QualitySource | None = None,
 ) -> Panel:
     """Load the verified snapshot at ``snapshot_dir`` as a panel of one mode."""
     mode = AdjustmentMode(mode)
@@ -284,6 +373,6 @@ def load_panel(
         )
     coverage = manifest.coverage
     dates = calendar.sessions(coverage.first, coverage.last)
-    return PanelBuilder(source or ParquetBarSource()).build(
-        snapshot_dir, mode, manifest, dates
-    )
+    return PanelBuilder(
+        source or ParquetBarSource(), quality_source=quality_source
+    ).build(snapshot_dir, mode, manifest, dates)

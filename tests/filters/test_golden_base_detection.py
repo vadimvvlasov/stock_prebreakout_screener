@@ -31,7 +31,7 @@ import numpy as np
 import pytest
 
 from screener.calendars import NyseCalendar
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode, CheckStatus, MandatoryCheckId
 from screener.features.base_freeze_panel import frozen_boundaries_from_panel
@@ -193,6 +193,7 @@ def load_panel(chart: Path, benchmark: Path) -> Panel:
         low=field("low"),
         close=field("close"),
         volume=field("volume"),
+        quality=np.full(field("close").shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash="synthetic",
@@ -217,9 +218,7 @@ class MemoResolver:
 
 def run_screener(expected: Expectation, fixture_dir: Path = FIXTURE_DIR) -> dict:
     """Run the panel screener on the chart; return checks, overall and metrics."""
-    daily = load_panel(
-        fixture_dir / expected.chart, fixture_dir / expected.benchmark
-    )
+    daily = load_panel(fixture_dir / expected.chart, fixture_dir / expected.benchmark)
     weekly = resample_weekly(daily, CAL, expected.decision_date)
     known = MemoResolver(resolver())
     outperformance = PanelOutperformanceSource(daily, known)
@@ -334,7 +333,9 @@ def test_fixture_set_has_the_six_named_cases_and_a_boundary_pair():
     assert set(CHART_NAMES) == set(FAILS_ONLY)
 
 
-@pytest.mark.parametrize("path", sorted(FIXTURE_DIR.glob("*.csv")), ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "path", sorted(FIXTURE_DIR.glob("*.csv")), ids=lambda p: p.name
+)
 def test_fixture_chart_carries_the_synthetic_marker(path):
     assert path.read_text(encoding="utf-8").splitlines()[0] == MARKER
     assert read_bars(path)["date"]

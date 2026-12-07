@@ -32,7 +32,7 @@ import numpy as np
 from _support.synthetic_ohlcv import Flat, SeriesSpec, Trend, generate
 
 from screener.calendars import NyseCalendar
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode
 from screener.features.base_freeze_panel import WeeklySnapshot
@@ -123,6 +123,7 @@ def make_daily(
         low=c - 1.0,
         close=c.copy(),
         volume=vol,
+        quality=np.full(c.shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash=snap,

@@ -29,7 +29,7 @@ from screener.data.classification import COLUMNS as CLASS_COLUMNS
 from screener.data.classification import ClassificationLookup
 from screener.data.gics_etf_mapping import COLUMNS as MAP_COLUMNS
 from screener.data.gics_etf_mapping import EtfLookup
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode
 from screener.features.base_freeze import freeze_base_boundaries
@@ -69,6 +69,7 @@ def make_daily(days, closes, *, high_pad=0.0, snap="synthetic"):
         low=c - high_pad,
         close=c.copy(),
         volume=np.full(c.shape, 1000.0),
+        quality=np.full(c.shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash=snap,

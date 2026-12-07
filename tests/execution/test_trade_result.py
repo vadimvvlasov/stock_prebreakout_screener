@@ -12,7 +12,7 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.domain import EntryStatus, SimulationStatus, TradeOutcome
 from screener.domain.enums import AdjustmentMode
 from screener.execution.dividends import DividendEvent
@@ -360,6 +360,7 @@ def _panel(n_days, bars):
         low=grid[2].copy(),
         close=grid[3].copy(),
         volume=np.ones((1, n_days)),
+        quality=np.full((1, n_days), VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash="synthetic",

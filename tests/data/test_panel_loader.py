@@ -10,13 +10,17 @@ import pytest
 from screener.calendars.nyse import NyseCalendar
 from screener.calendars.protocol import CalendarSource
 from screener.data.panel_loader import (
+    NO_BAR,
+    QUALITY_CODES,
     AdjustmentModeUnavailableError,
     BarOffCalendarError,
     BarsFormatError,
     CalendarMismatchError,
     MissingBarsError,
+    MissingQualityError,
     Panel,
     PanelLoadError,
+    QualityFormatError,
     SnapshotNotVerifiedError,
     load_panel,
 )
@@ -27,7 +31,7 @@ from screener.data.snapshot_freeze import (
     freeze,
 )
 from screener.data.snapshot_verify import SnapshotVerifyError
-from screener.domain.enums import AdjustmentMode
+from screener.domain.enums import AdjustmentMode, BarQuality
 
 # Synthetic data (synthetic=True): tiny hand-made bars, not from any provider.
 # 2024 sessions used: Jan 2 (Tue), 3, 4, 5 (Fri); Jan 6-7 weekend; Jan 8 (Mon).
@@ -63,12 +67,24 @@ def coverage_of(frames: dict[str, pd.DataFrame]) -> list[dict]:
     ]
 
 
+def status_frame(index, statuses) -> pd.DataFrame:
+    return pd.DataFrame(
+        {"status": pd.Series(list(statuses), index=index, dtype="string")}
+    )
+
+
+def all_valid(frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    return {s: status_frame(f.index, ["valid"] * len(f)) for s, f in frames.items()}
+
+
 def make_snapshot(
     tmp_path: Path,
     per_mode: dict[AdjustmentMode, dict[str, pd.DataFrame]],
     coverage: list[dict] | None = None,
     calendar_source: CalendarSource | None = None,
     failed: list[dict] | None = None,
+    quality: dict[str, pd.DataFrame] | None = None,
+    write_quality: bool = True,
 ) -> Path:
     build = tmp_path / "build"
     for mode, frames in per_mode.items():
@@ -76,6 +92,10 @@ def make_snapshot(
         for symbol, frame in frames.items():
             frame.to_parquet(build / "bars" / mode.value / f"{symbol}.parquet")
     first = next(iter(per_mode.values()))
+    if write_quality:
+        (build / "bar_quality").mkdir(parents=True)
+        for symbol, frame in {**all_valid(first), **(quality or {})}.items():
+            frame.to_parquet(build / "bar_quality" / f"{symbol}.parquet")
     if coverage is None:
         coverage = coverage_of(first)
     report = {"tickers": coverage, "failed_tickers": failed or []}
@@ -355,6 +375,8 @@ def test_requested_mode_not_merged_with_other_mode(tmp_path):
         tmp_path,
         per_mode,
         coverage=coverage_of({"AAA": per_mode[RAW]["AAA"]}),
+        # Quality dates must equal the bars of the loaded mode (SPLIT).
+        quality=all_valid({"AAA": per_mode[SPLIT]["AAA"]}),
     )
     panel = load(snap, SPLIT)
     assert panel.open[0, 0] == 5
@@ -492,3 +514,104 @@ def test_no_look_ahead_earlier_columns_unchanged_when_bars_appended(tmp_path):
     assert a.dates == (D2, D3) and b.dates == (D2, D3, D4)
     for name in ("open", "high", "low", "close", "volume"):
         assert np.array_equal(getattr(a, name), getattr(b, name)[:, :2], equal_nan=True)
+
+
+# --- Bar quality mask -----------------------------------------------------
+
+
+def two_days() -> dict[str, pd.DataFrame]:
+    return {"AAA": bars({"2024-01-02": row(10), "2024-01-04": row(11)})}
+
+
+def test_quality_codes_are_distinct_one_per_status_plus_no_bar():
+    codes = [QUALITY_CODES[s] for s in BarQuality] + [NO_BAR]
+    assert len(set(codes)) == len(BarQuality) + 1
+
+
+@pytest.mark.parametrize("status", list(BarQuality))
+def test_quality_of_each_status_is_loaded(tmp_path, status):
+    frames = two_days()
+    quality = {"AAA": status_frame(frames["AAA"].index, [status.value, "valid"])}
+    panel = load(make_snapshot(tmp_path, {RAW: frames}, quality=quality))
+    assert panel.quality.shape == panel.close.shape
+    assert panel.quality[0, 0] == QUALITY_CODES[status]
+    assert panel.valid_mask()[0, 0] == (status is BarQuality.VALID)
+
+
+def test_cell_without_bar_is_no_bar_not_valid(tmp_path):
+    panel = load(make_snapshot(tmp_path, {RAW: two_days()}))
+    # Sessions Jan 2, 3, 4: Jan 3 has no bar.
+    assert panel.quality[0].tolist() == [
+        QUALITY_CODES[BarQuality.VALID],
+        NO_BAR,
+        QUALITY_CODES[BarQuality.VALID],
+    ]
+    assert panel.valid_mask()[0].tolist() == [True, False, True]
+
+
+def test_mask_is_same_for_raw_and_split_adjusted(tmp_path):
+    frames = two_days()
+    quality = {"AAA": status_frame(frames["AAA"].index, ["stale", "invalid"])}
+    snap = make_snapshot(tmp_path, {RAW: frames, SPLIT: frames}, quality=quality)
+    assert np.array_equal(load(snap, RAW).quality, load(snap, SPLIT).quality)
+
+
+def test_missing_quality_file_names_symbol(tmp_path):
+    snap = make_snapshot(tmp_path, {RAW: two_days()}, quality={})
+    (snap / "bar_quality" / "AAA.parquet").unlink()
+    with pytest.raises((MissingQualityError, SnapshotError), match="AAA"):
+        load(snap)
+
+
+def test_snapshot_without_quality_dir_fails_no_fallback(tmp_path):
+    snap = make_snapshot(tmp_path, {RAW: two_days()}, write_quality=False)
+    with pytest.raises(MissingQualityError, match="AAA"):
+        load(snap)
+
+
+def broken(tmp_path, frame) -> Path:
+    return make_snapshot(tmp_path, {RAW: two_days()}, quality={"AAA": frame})
+
+
+def bad_quality_cases():
+    idx = pd.DatetimeIndex(["2024-01-02", "2024-01-04"])
+    ok = ["valid", "valid"]
+    return {
+        "dates_differ": status_frame(
+            pd.DatetimeIndex(["2024-01-02", "2024-01-05"]), ok
+        ),
+        "bad_status": status_frame(idx, ["valid", "good"]),
+        "tz_aware": status_frame(idx.tz_localize("UTC"), ok),
+        "duplicate": status_frame(pd.DatetimeIndex(["2024-01-02"] * 2), ok),
+        "unsorted": status_frame(idx[::-1], ok),
+        "no_status_column": status_frame(idx, ok).rename(columns={"status": "x"}),
+    }
+
+
+@pytest.mark.parametrize("case", list(bad_quality_cases()))
+def test_malformed_quality_file_raises_naming_symbol(tmp_path, case):
+    snap = broken(tmp_path, bad_quality_cases()[case])
+    with pytest.raises(QualityFormatError, match="AAA"):
+        load(snap)
+
+
+def test_quality_dates_compared_with_bars_of_loaded_mode(tmp_path):
+    raw = two_days()
+    split = {"AAA": bars({"2024-01-02": row(10), "2024-01-05": row(11)})}
+    quality = {"AAA": status_frame(raw["AAA"].index, ["valid", "valid"])}
+    snap = make_snapshot(tmp_path, {RAW: raw, SPLIT: split}, quality=quality)
+    assert load(snap, RAW).quality[0, 0] == QUALITY_CODES[BarQuality.VALID]
+    with pytest.raises(QualityFormatError, match="AAA"):
+        load(snap, SPLIT)
+
+
+def test_injected_quality_source_is_used(tmp_path):
+    class Fake:
+        def read(self, snapshot_dir, symbol):
+            return status_frame(
+                pd.DatetimeIndex(["2024-01-02", "2024-01-04"]), ["revised", "stale"]
+            )
+
+    snap = make_snapshot(tmp_path, {RAW: two_days()})
+    panel = load_panel(snap, RAW, CAL, quality_source=Fake())
+    assert panel.quality[0, 0] == QUALITY_CODES[BarQuality.REVISED]

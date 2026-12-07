@@ -15,7 +15,7 @@ import pytest
 from _support.synthetic_ohlcv import Flat, SeriesSpec, Trend, generate
 
 from screener.calendars import NyseCalendar
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode
 from screener.features.atr import atr as weekly_atr
@@ -215,6 +215,7 @@ def _synthetic_daily_panel(as_of: date) -> Panel:
         low=field("low"),
         close=field("close"),
         volume=np.array([volume]),
+        quality=np.full((1, len(bars)), VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="synthetic",
         snapshot_hash="synthetic",

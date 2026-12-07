@@ -108,6 +108,7 @@ def freeze_panel(
     index = pd.DatetimeIndex(list(daily.dates))
     for mode in modes:
         (build / "bars" / mode.value).mkdir(parents=True)
+    (build / "bar_quality").mkdir(parents=True)
     for row, ticker in enumerate(daily.tickers):
         frame = pd.DataFrame(
             {
@@ -121,6 +122,11 @@ def freeze_panel(
         ).dropna(subset=["Close"])
         for mode in modes:
             frame.to_parquet(build / "bars" / mode.value / f"{ticker}.parquet")
+        # Synthetic bars: every bar present in the file is marked valid.
+        status = pd.Series(["valid"] * len(frame), index=frame.index, dtype="string")
+        status.to_frame("status").to_parquet(
+            build / "bar_quality" / f"{ticker}.parquet"
+        )
         coverage.append(
             {
                 "symbol": ticker,

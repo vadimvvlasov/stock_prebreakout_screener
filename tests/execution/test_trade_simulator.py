@@ -19,7 +19,7 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from screener.data.panel_loader import Panel
+from screener.data.panel_loader import VALID, Panel
 from screener.domain import EntryStatus, SimulationStatus, TradeOutcome
 from screener.domain.enums import AdjustmentMode
 from screener.execution.trade_entry import TradeEntries
@@ -64,6 +64,7 @@ def _panel(n_days=FULL, bars=None, *, n_tickers=1, mode=AdjustmentMode.SPLIT_ADJ
         low=grid[2].copy(),
         close=grid[3].copy(),
         volume=np.ones((n_tickers, n_days)),
+        quality=np.full((n_tickers, n_days), VALID, dtype=np.int8),
         mode=mode,
         snapshot_id="synthetic",
         snapshot_hash="synthetic",
@@ -357,6 +358,7 @@ def test_panel_with_no_session_inside_horizon_is_unresolved():
     c = np.full((1, 2), 100.0)
     panel = Panel(
         tickers=("T0",), dates=days, open=c, high=c, low=c, close=c, volume=c,
+        quality=np.full(c.shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.SPLIT_ADJUSTED, snapshot_id="s", snapshot_hash="s",
     )  # fmt: skip
     got = _one(panel)
