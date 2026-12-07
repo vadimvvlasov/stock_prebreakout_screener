@@ -49,7 +49,9 @@ def resolver(industry="Semiconductors", class_from=date(2000, 1, 1), mapping=Non
         ("sector", "Information Technology", "XLK", date(1998, 12, 22), None),
         ("industry", "Semiconductors", "SMH", date(2000, 5, 5), None),
     ]
-    table = pd.DataFrame([(*r, "test", "v1", STAMP) for r in rows], columns=MAP_COLUMNS)
+    table = pd.DataFrame(
+        [(*r, "test", "v1", STAMP) for r in rows], columns=MAP_COLUMNS
+    )
     return BenchmarkResolver(
         ClassificationLookup(classes),
         EtfLookup(table, known_industries={"Semiconductors", "Software"}),
@@ -135,7 +137,9 @@ def test_industry_without_etf_unavailable_and_stock_passes_on_spy_and_sector():
 def test_sector_etf_not_valid_on_decision_date_fails():
     # XLC exists from 2018-06-18; decision on Friday 2018-06-15.
     ends = fridays(N, first=date(2018, 6, 15) - dt.timedelta(weeks=N - 1))
-    panel = weekly({"AAA": rising(), "SPY": flat(), "XLC": flat(), "SMH": flat()}, ends)
+    panel = weekly(
+        {"AAA": rising(), "SPY": flat(), "XLC": flat(), "SMH": flat()}, ends
+    )
     mapping = [
         ("sector", "Information Technology", "XLC", date(2018, 6, 18), None),
         ("industry", "Semiconductors", "SMH", date(2000, 5, 5), None),
@@ -286,12 +290,7 @@ def test_incomplete_week_older_than_window_does_not_change_result():
 def test_fewer_than_52_completed_weeks_invalid(weeks):
     # 51 weeks: invalid; 52 weeks: exactly enough.
     panel = weekly(
-        {
-            "AAA": rising(weeks),
-            "SPY": flat(weeks),
-            "XLK": flat(weeks),
-            "SMH": flat(weeks),
-        }
+        {"AAA": rising(weeks), "SPY": flat(weeks), "XLK": flat(weeks), "SMH": flat(weeks)}
     )
     out = run(panel, on=fridays(weeks)[-1])
     assert out.rs_line.stock_valid is (weeks == 52)
@@ -335,9 +334,7 @@ def test_tolerance_is_passed_through():
 
 def test_stock_not_in_panel_raises():
     with pytest.raises(ValueError, match="ZZZ"):
-        relative_strength_line_from_panel(
-            default_panel(), "ZZZ", LAST, BASE, resolver()
-        )
+        relative_strength_line_from_panel(default_panel(), "ZZZ", LAST, BASE, resolver())
 
 
 @pytest.mark.parametrize("mode", [AdjustmentMode.RAW, AdjustmentMode.TOTAL_RETURN])

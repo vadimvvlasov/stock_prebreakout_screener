@@ -36,14 +36,8 @@ def other_text(*rows: str, footer: str | None = FOOTER) -> str:
 
 def nasdaq_row(**overrides: str) -> str:
     fields = {
-        "Symbol": "AAPL",
-        "Name": "Apple Inc.",
-        "Cat": "Q",
-        "Test": "N",
-        "Status": "",
-        "Lot": "100",
-        "ETF": "N",
-        "Next": "N",
+        "Symbol": "AAPL", "Name": "Apple Inc.", "Cat": "Q", "Test": "N",
+        "Status": "", "Lot": "100", "ETF": "N", "Next": "N",
     }
     fields.update(overrides)
     return "|".join(fields.values())
@@ -51,14 +45,8 @@ def nasdaq_row(**overrides: str) -> str:
 
 def other_row(**overrides: str) -> str:
     fields = {
-        "Symbol": "AA",
-        "Name": "Alpha Corp",
-        "Exch": "N",
-        "CQS": "AA",
-        "ETF": "N",
-        "Lot": "100",
-        "Test": "N",
-        "Nasdaq": "AA",
+        "Symbol": "AA", "Name": "Alpha Corp", "Exch": "N", "CQS": "AA",
+        "ETF": "N", "Lot": "100", "Test": "N", "Nasdaq": "AA",
     }
     fields.update(overrides)
     return "|".join(fields.values())
@@ -75,42 +63,12 @@ def test_nasdaq_listed_three_valid_rows_returns_three_listings():
     result = parse_nasdaq_listed((FIXTURES / "nasdaqlisted_valid.txt").read_text())
     assert result.needs_review == ()
     assert result.listings == (
-        Listing(
-            "AAPL",
-            "Apple Inc. - Common Stock",
-            ListingVenue.NASDAQ,
-            False,
-            False,
-            "nasdaqlisted",
-            100,
-            "Q",
-            None,
-            "N",
-        ),
-        Listing(
-            "ZVZZT",
-            "NASDAQ TEST STOCK",
-            ListingVenue.NASDAQ,
-            False,
-            True,
-            "nasdaqlisted",
-            100,
-            "G",
-            "N",
-            "N",
-        ),
-        Listing(
-            "QQQX",
-            "Example Growth ETF",
-            ListingVenue.NASDAQ,
-            True,
-            False,
-            "nasdaqlisted",
-            100,
-            "S",
-            "D",
-            "N",
-        ),
+        Listing("AAPL", "Apple Inc. - Common Stock", ListingVenue.NASDAQ, False,
+                False, "nasdaqlisted", 100, "Q", None, "N"),
+        Listing("ZVZZT", "NASDAQ TEST STOCK", ListingVenue.NASDAQ, False, True,
+                "nasdaqlisted", 100, "G", "N", "N"),
+        Listing("QQQX", "Example Growth ETF", ListingVenue.NASDAQ, True, False,
+                "nasdaqlisted", 100, "S", "D", "N"),
     )
 
 
@@ -126,9 +84,7 @@ def test_other_listed_one_row_per_exchange_returns_matching_venues():
     ]
     first = result.listings[0]
     assert (first.exchange_code, first.cqs_symbol, first.nasdaq_symbol) == (
-        "A",
-        "AA",
-        "AA",
+        "A", "AA", "AA",
     )
     assert first.market_category is None and first.next_shares is None
 
@@ -141,10 +97,8 @@ def test_footer_value_is_kept_and_footer_is_not_a_row():
 
 def test_row_order_follows_input_order():
     text = nasdaq_text(
-        nasdaq_row(Symbol="ZZ"),
-        nasdaq_row(Symbol="", Name="bad1"),
-        nasdaq_row(Symbol="AA"),
-        nasdaq_row(Symbol="", Name="bad2"),
+        nasdaq_row(Symbol="ZZ"), nasdaq_row(Symbol="", Name="bad1"),
+        nasdaq_row(Symbol="AA"), nasdaq_row(Symbol="", Name="bad2"),
     )
     result = parse_nasdaq_listed(text)
     assert [x.symbol for x in result.listings] == ["ZZ", "AA"]
@@ -229,9 +183,7 @@ def test_surrounding_whitespace_on_fields_is_stripped():
     row = " AAPL | Apple Inc. | Q | N | | 100 | N | N "
     listing = parse_nasdaq_listed(nasdaq_text(row)).listings[0]
     assert (listing.symbol, listing.name, listing.round_lot_size) == (
-        "AAPL",
-        "Apple Inc.",
-        100,
+        "AAPL", "Apple Inc.", 100,
     )
 
 
@@ -241,8 +193,7 @@ def test_unicode_names_are_preserved_exactly():
         nasdaq_row(Symbol="OMG", Name="Ωmega Corp"),
     )
     assert [x.name for x in parse_nasdaq_listed(text).listings] == [
-        "Société Générale",
-        "Ωmega Corp",
+        "Société Générale", "Ωmega Corp",
     ]
 
 
@@ -309,15 +260,8 @@ def test_other_invalid_field_gives_review_row():
 
 def test_review_reasons_are_distinct_per_problem():
     cases = [
-        {"Symbol": ""},
-        {"Name": ""},
-        {"Test": "X"},
-        {"ETF": ""},
-        {"Cat": "Z"},
-        {"Status": "Z"},
-        {"Lot": "abc"},
-        {"Lot": "0"},
-        {"Lot": "-100"},
+        {"Symbol": ""}, {"Name": ""}, {"Test": "X"}, {"ETF": ""}, {"Cat": "Z"},
+        {"Status": "Z"}, {"Lot": "abc"}, {"Lot": "0"}, {"Lot": "-100"},
     ]
     reasons = []
     for overrides in cases:
@@ -329,8 +273,7 @@ def test_review_reasons_are_distinct_per_problem():
 
 def test_duplicate_symbol_in_file_sends_all_occurrences_to_review():
     text = nasdaq_text(
-        nasdaq_row(Symbol="DUP"),
-        nasdaq_row(Symbol="OK"),
+        nasdaq_row(Symbol="DUP"), nasdaq_row(Symbol="OK"),
         nasdaq_row(Symbol="DUP", Name="Other"),
     )
     result = parse_nasdaq_listed(text)
@@ -356,9 +299,7 @@ def test_same_symbol_in_nasdaq_and_other_file_is_not_a_duplicate():
 
 def test_footer_line_before_the_end_is_review_row_not_footer():
     early = "File Creation Time: 1111111111:11|||||||"
-    result = parse_nasdaq_listed(
-        nasdaq_text(GOOD_NASDAQ, early, nasdaq_row(Symbol="B"))
-    )
+    result = parse_nasdaq_listed(nasdaq_text(GOOD_NASDAQ, early, nasdaq_row(Symbol="B")))
     assert result.file_creation_time == "1202202614:30"
     assert [x.symbol for x in result.listings] == ["AAPL", "B"]
     (row,) = result.needs_review
@@ -366,28 +307,16 @@ def test_footer_line_before_the_end_is_review_row_not_footer():
 
 
 def test_review_line_numbers_count_blank_lines_from_first_line():
-    text = (
-        "\n  \n"
-        + NASDAQ_HEADER
-        + "\n\n"
-        + GOOD_NASDAQ
-        + "\n \n"
-        + nasdaq_row(Symbol="")
-        + "\n"
-        + FOOTER
-        + "\n"
-    )
+    text = "\n  \n" + NASDAQ_HEADER + "\n\n" + GOOD_NASDAQ + "\n \n" \
+        + nasdaq_row(Symbol="") + "\n" + FOOTER + "\n"
     result = parse_nasdaq_listed(text)
     assert [x.line_number for x in result.needs_review] == [7]
 
 
 def test_count_rule_holds_for_mixed_input():
     rows = [
-        nasdaq_row(Symbol="A"),
-        nasdaq_row(Symbol=""),
-        "a|b",
-        nasdaq_row(Symbol="D"),
-        nasdaq_row(Symbol="D"),
+        nasdaq_row(Symbol="A"), nasdaq_row(Symbol=""), "a|b",
+        nasdaq_row(Symbol="D"), nasdaq_row(Symbol="D"),
     ]
     result = parse_nasdaq_listed(nasdaq_text(*rows))
     assert_count_rule("", result, len(rows))
@@ -433,13 +362,9 @@ def test_other_text_passed_to_nasdaq_parser_raises():
         parse_nasdaq_listed(other_text(GOOD_OTHER))
 
 
-@pytest.mark.parametrize(
-    "parse, build",
-    [
-        (parse_nasdaq_listed, nasdaq_text),
-        (parse_other_listed, other_text),
-    ],
-)
+@pytest.mark.parametrize("parse, build", [
+    (parse_nasdaq_listed, nasdaq_text), (parse_other_listed, other_text),
+])
 def test_missing_footer_raises(parse, build):
     with pytest.raises(NasdaqTraderParseError):
         parse(build(footer=None))
@@ -450,13 +375,9 @@ def test_missing_footer_with_rows_raises():
         parse_nasdaq_listed(nasdaq_text(GOOD_NASDAQ, footer=None))
 
 
-@pytest.mark.parametrize(
-    "footer",
-    [
-        "File Creation Time:|||||||",
-        "File Creation Time:   |||||||",
-    ],
-)
+@pytest.mark.parametrize("footer", [
+    "File Creation Time:|||||||", "File Creation Time:   |||||||",
+])
 def test_footer_with_empty_time_raises(footer):
     with pytest.raises(NasdaqTraderParseError):
         parse_nasdaq_listed(nasdaq_text(GOOD_NASDAQ, footer=footer))
@@ -473,15 +394,8 @@ def test_header_and_footer_only_returns_empty_result():
 
 def test_blank_lines_before_header_between_rows_and_after_footer_are_skipped():
     text = (
-        "\n \n"
-        + NASDAQ_HEADER
-        + "\n\n"
-        + GOOD_NASDAQ
-        + "\n  \n"
-        + nasdaq_row(Symbol="MSFT")
-        + "\n\n"
-        + FOOTER
-        + "\n\n \n"
+        "\n \n" + NASDAQ_HEADER + "\n\n" + GOOD_NASDAQ + "\n  \n"
+        + nasdaq_row(Symbol="MSFT") + "\n\n" + FOOTER + "\n\n \n"
     )
     result = parse_nasdaq_listed(text)
     assert [x.symbol for x in result.listings] == ["AAPL", "MSFT"]
