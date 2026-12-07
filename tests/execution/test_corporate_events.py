@@ -55,7 +55,9 @@ def _unresolved(got):
 def test_split_on_adjusted_panel_gives_same_result_as_no_split():
     panel = _panel(bars={20: HIT})
     assert _one(panel, events=[[_split(D10)]]) == _one(panel)
-    assert _one(panel, events=[[_split(D10)]]) == _closed(TradeOutcome.TARGET, 20, 108.0)
+    assert _one(panel, events=[[_split(D10)]]) == _closed(
+        TradeOutcome.TARGET, 20, 108.0
+    )
 
 
 def test_split_on_adjusted_panel_keeps_time_exit_unchanged():
