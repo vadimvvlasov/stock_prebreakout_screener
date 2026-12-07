@@ -161,7 +161,7 @@ def _(mo, run):
                     label="Candidate state",
                     caption="all mandatory checks passed"
                     if run.mandatory_passed
-                    else "one or more checks failed or were not evaluated",
+                    else "one or more checks failed or were unknown",
                 ),
                 mo.stat(
                     value=f"{run.score.total:.1f} / 100",
@@ -191,9 +191,9 @@ def _(mo):
         """
         ## Mandatory checks
 
-        Every check must pass. *Not evaluated* means the input needed to decide
-        was missing, which blocks the candidate. The market-corrections check is
-        skipped without penalty when no benchmark correction occurred.
+        Every check must pass. *Unknown* means the input needed to decide was
+        missing or invalid, which blocks the candidate. Correction resilience is
+        *not applicable*, without penalty, when no benchmark correction occurred.
         """
     )
 
@@ -203,7 +203,7 @@ def _(checks_frame, mo, run):
     """Checks table."""
     _table = (
         None
-        if run is None or not run.filters
+        if run is None or not run.checks
         else mo.ui.table(
             checks_frame(run),
             selection=None,

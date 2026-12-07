@@ -1,18 +1,17 @@
 """One screening run over daily bars, built only from the screener's features.
 
-PROTOTYPE, notebooks only. Steps 3 and 4 below stand in for tasks #45
-(mandatory filter pipeline) and #46 (candidate state machine), which are not
-in ``src/screener`` yet. Threshold texts in the check reasons ("needs >= 30%")
-are copies for display and can drift from the library. Once #45 and #46 land,
-replace steps 3 and 4 with calls to them and delete the local copies. Do not
-import this module from ``src`` or from any service.
+PROTOTYPE, notebooks only. Step 4 below stands in for task #46 (candidate
+state machine), which is not in ``src/screener`` yet; once it lands, replace
+``_with_state`` with a call to it. Do not import this module from ``src`` or
+from any service.
 
 Notebooks 07 and 08 share this module so both show the same numbers:
 
 1. completed weekly bars (``_support.weekly``) and weekly ATR(14);
 2. every eligible base window (13-52 weeks, depth <= 25%) is evaluated with all
    six score groups, and the best one is chosen by ADR-013;
-3. nine mandatory checks (spec section 12) are read from the chosen window;
+3. the nine mandatory checks come from ``screener.filters.mandatory`` (#45,
+   ADR-016), fed with the chosen window's results;
 4. the candidate state follows spec section 13.
 
 Nothing here recomputes a financial rule: it only calls ``screener.features``
@@ -43,7 +42,7 @@ from screener.features.benchmark_outperformance import (
     OutperformanceResult,
     benchmark_outperformance,
 )
-from screener.features.best_window import select_best_window
+from screener.features.best_window import BestWindow, select_best_window
 from screener.features.price_position import PricePositionResult, price_position
 from screener.features.prior_impulse import PriorImpulse, detect_prior_impulse
 from screener.features.pullback_depth import PullbackDepth, pullback_depth_contraction
@@ -73,7 +72,12 @@ from screener.features.volume_behaviour import (
     VolumeBehaviourResult,
     volume_behaviour,
 )
-from screener.filters.price_liquidity import price_liquidity_filter
+from screener.filters.mandatory import (
+    MandatoryCheck,
+    MandatoryChecksResult,
+    MandatoryInputs,
+    evaluate_mandatory_checks,
+)
 
 OHLC = ("Open", "High", "Low", "Close", "Volume")
 BENCHMARK_NAMES = ("spy", "sector", "industry")
@@ -92,15 +96,6 @@ STATE_LABELS: Mapping[CandidateState, str] = {
     CandidateState.BREAKOUT_WATCH: "Breakout watch",
     CandidateState.CONFIRMED_BREAKOUT: "Confirmed breakout",
 }
-
-
-@dataclass(frozen=True)
-class FilterOutcome:
-    """One mandatory check. ``passed`` is None when it could not be evaluated."""
-
-    name: str
-    passed: bool | None
-    reason: str
 
 
 @dataclass(frozen=True)
@@ -148,18 +143,20 @@ class ScreenerRun:
     best: WindowEvaluation | None
     outperformance: OutperformanceResult | None
     corrections: CorrectionsResult | None
-    filters: tuple[FilterOutcome, ...]
+    mandatory: MandatoryChecksResult | None
     score: ScoreResult | None
     state: CandidateState | None
     notes: tuple[str, ...] = field(default_factory=tuple)
 
     @property
+    def checks(self) -> tuple[MandatoryCheck, ...]:
+        """The nine checks in ADR-016 order, empty when the run stopped early."""
+        return () if self.mandatory is None else self.mandatory.checks
+
+    @property
     def mandatory_passed(self) -> bool:
-        """Every check passed; an untestable corrections check does not block."""
-        return bool(self.filters) and all(
-            f.passed is True or (f.passed is None and f.name == CORRECTIONS)
-            for f in self.filters
-        )
+        """The library's verdict: every check passed (ADR-012 exception kept)."""
+        return self.mandatory is not None and self.mandatory.mandatory_passed
 
     @property
     def state_label(self) -> str:
@@ -192,9 +189,6 @@ class ScreenerRun:
     @property
     def groups_scored(self) -> int:
         return sum(1 for g in self.groups if g.state == "scored")
-
-
-CORRECTIONS = "9. Market corrections"
 
 
 def _naive(frame: pd.DataFrame) -> pd.DataFrame:
@@ -311,143 +305,29 @@ def _evaluate_window(
     )
 
 
-def _pct(value: float | None) -> str:
-    return "n/a" if value is None else f"{value * 100:.1f}%"
-
-
-def _price_liquidity(daily: pd.DataFrame) -> FilterOutcome:
-    name = "1. Price & liquidity"
-    close = pd.DataFrame({"t": daily["Close"]})
-    volume = pd.DataFrame({"t": daily["Volume"]})
-    ok = price_liquidity_filter(close, volume)
-    if ok.empty:
-        return FilterOutcome(name, None, "No daily bars")
-    last = daily["Close"].iloc[-1]
-    dollar_volume = (daily["Close"] * daily["Volume"]).tail(20).mean()
-    passed = bool(ok.iloc[-1, 0])
-    return FilterOutcome(
-        name,
-        passed,
-        f"Close ${last:,.2f}, 20-day avg dollar volume ${dollar_volume / 1e6:,.1f}M "
-        "(needs > $5 and >= $10M)",
-    )
-
-
-def _window_filters(
+def _mandatory_inputs(
+    ticker: str,
+    daily: pd.DataFrame,
+    ctx: _Context,
+    bases: BaseWindows,
+    choice: BestWindow,
     best: WindowEvaluation | None,
-    corrections: CorrectionsResult | None,
-    outperformance: OutperformanceResult | None,
-) -> list[FilterOutcome]:
-    if best is None:
-        missing = "No base window of 13-52 weeks with depth <= 25%"
-        names = (
-            "2. Prior impulse",
-            "3. Base window",
-            "4. Resistance",
-            "5. Rising lows",
-            "6. Price position",
-            "8. Relative strength line",
-        )
-        out = [FilterOutcome(n, None, "Needs a base window") for n in names]
-        out[1] = FilterOutcome("3. Base window", False, missing)
-    else:
-        impulse = best.prior_impulse
-        res, lows, pos = best.resistance, best.rising_lows, best.price_position
-        gain = None
-        if impulse.n_swing_lows[0] >= 1 and impulse.n_swing_highs[0] >= 1:
-            gain = impulse.last_swing_high[0] / impulse.first_swing_low[0] - 1
-        out = [
-            FilterOutcome(
-                "2. Prior impulse",
-                bool(impulse.qualified[0]),
-                f"Gain {_pct(gain)} in the window before the base (needs >= 30%)"
-                if gain is not None
-                else "Too few swing points before the base",
-            ),
-            FilterOutcome(
-                "3. Base window",
-                True,
-                f"{best.weeks} weeks, depth {_pct(best.depth)} (needs <= 25%)",
-            ),
-            FilterOutcome(
-                "4. Resistance",
-                res.meets_minimum,
-                f"{res.touches} touches at {res.level:,.2f} (needs >= 2)"
-                if res.level is not None
-                else "No cluster of at least 2 swing highs within 1 ATR",
-            ),
-            FilterOutcome(
-                "5. Rising lows",
-                lows.passed,
-                f"{lows.n_lows} swing lows, {_pct(lows.positive_share)} rising, "
-                f"slope {'+' if lows.slope_ok else '-'} (needs >= 3 lows, >= 60%)",
-            ),
-            FilterOutcome(
-                "6. Price position",
-                pos.passed if pos.status == "ok" else None,
-                f"Position {_pct(pos.position)} of the base range (needs >= 75%)"
-                if pos.status == "ok"
-                else "Base range is not usable",
-            ),
-            FilterOutcome(
-                "8. Relative strength line",
-                best.rs_line.passed,
-                _rs_reason(best.rs_line),
-            ),
-        ]
-    out.append(_outperformance_outcome(outperformance))
-    out.append(_corrections_outcome(corrections))
-    return out
-
-
-def _outperformance_outcome(result: OutperformanceResult | None) -> FilterOutcome:
-    name = "7. Outperformance (6M, 12M)"
-    if result is None:
-        return FilterOutcome(name, None, "Not evaluated")
-    if not result.stock_valid:
-        return FilterOutcome(name, None, "Not enough daily history (needs 253 bars)")
-    parts = []
-    for bench, cmp in result.benchmarks.items():
-        if cmp.status != "ok":
-            parts.append(f"{bench}: {cmp.status}")
-        else:
-            margins = ", ".join(_pct(m) for m in cmp.margins.values())
-            parts.append(f"{bench}: margins {margins}")
-    return FilterOutcome(name, result.passed, "; ".join(parts))
-
-
-def _rs_reason(result: RsLineResult) -> str:
-    if not result.stock_valid:
-        return "Stock series is not usable for an RS line"
-    parts = []
-    for bench, cmp in result.benchmarks.items():
-        if cmp.status != "ok":
-            parts.append(f"{bench}: {cmp.status}")
-        else:
-            parts.append(
-                f"{bench}: {_pct(cmp.distance)} below 52w high, "
-                f"slope {'>= 0' if cmp.slope_ok else '< 0'}"
-            )
-    return "; ".join(parts)
-
-
-def _corrections_outcome(result: CorrectionsResult | None) -> FilterOutcome:
-    if result is None:
-        return FilterOutcome(CORRECTIONS, None, "Not evaluated")
-    if not result.testable:
-        return FilterOutcome(
-            CORRECTIONS, None, "Not testable: no benchmark correction (no penalty)"
-        )
-    parts = []
-    for bench, res in result.benchmarks.items():
-        if res.status != "tested":
-            parts.append(f"{bench}: {res.status}")
-            continue
-        held = sum(1 for c in res.corrections if c.passed)
-        parts.append(
-            f"{bench}: held up in {held} of {len(res.corrections)} corrections"
-        )
-    return FilterOutcome(CORRECTIONS, result.passed, "; ".join(parts))
+) -> MandatoryInputs:
+    """Inputs of the library's nine checks; window results belong to ``best``."""
+    return MandatoryInputs(
+        daily_close=pd.DataFrame({ticker: daily["Close"]}),
+        daily_volume=pd.DataFrame({ticker: daily["Volume"]}),
+        base_windows=bases,
+        best_window=choice,
+        prior_impulse=best.prior_impulse if best else None,
+        weekly_atr=ctx.atr_last,
+        resistance=best.resistance if best else None,
+        rising_lows=best.rising_lows if best else None,
+        price_position=best.price_position if best else None,
+        outperformance=ctx.outperformance,
+        rs_line=best.rs_line if best else None,
+        corrections=ctx.corrections,
+    )
 
 
 def _empty_run(ticker: str, synthetic: bool, why: str) -> ScreenerRun:
@@ -462,7 +342,7 @@ def _empty_run(ticker: str, synthetic: bool, why: str) -> ScreenerRun:
         best=None,
         outperformance=None,
         corrections=None,
-        filters=(),
+        mandatory=None,
         score=None,
         state=None,
         notes=(why,),
@@ -551,10 +431,9 @@ def run_screener(
         evaluated[int(choice.column_idx[0])] if int(choice.column_idx[0]) >= 0 else None
     )
 
-    filters = [_price_liquidity(daily)] + _window_filters(
-        best, corrections, outperformance
+    mandatory = evaluate_mandatory_checks(
+        _mandatory_inputs(ticker, daily, ctx, bases, choice, best)
     )
-    filters.sort(key=lambda f: f.name)
 
     score = (
         best.score
@@ -574,7 +453,7 @@ def run_screener(
         best=best,
         outperformance=outperformance,
         corrections=corrections,
-        filters=tuple(filters),
+        mandatory=mandatory,
         score=score,
         state=None,
         notes=tuple(notes),

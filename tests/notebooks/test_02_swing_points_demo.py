@@ -131,10 +131,6 @@ class TestNotebookImports:
         """WHEN notebook is checked THEN it imports validate_ticker."""
         assert "validate_ticker" in notebook_content
 
-    def test_imports_add_synthetic_watermark(self, notebook_content: str) -> None:
-        """WHEN notebook is checked THEN it imports add_synthetic_watermark."""
-        assert "add_synthetic_watermark" in notebook_content
-
     def test_imports_default_demo_ticker(self, notebook_content: str) -> None:
         """WHEN notebook is checked THEN it imports DEFAULT_DEMO_TICKER."""
         assert "DEFAULT_DEMO_TICKER" in notebook_content

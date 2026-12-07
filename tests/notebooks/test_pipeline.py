@@ -8,15 +8,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from _support.helpers import load_ticker_data
-from _support.pipeline import (
-    CORRECTIONS,
-    FilterOutcome,
-    ScreenerRun,
-    run_screener,
-)
+from _support.pipeline import ScreenerRun, run_screener
+from _support.tables import checks_frame, failed_checks
 
-from screener.domain.enums import CandidateState
+from screener.domain.enums import CandidateState, CheckStatus, MandatoryCheckId
 from screener.features.score import DEFAULT_WEIGHTS
+from screener.filters.mandatory import MandatoryCheck, MandatoryChecksResult
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +34,8 @@ def run(frames: dict[str, pd.DataFrame]) -> ScreenerRun:
 def test_empty_input_gives_no_state_and_a_note() -> None:
     result = run_screener("X", pd.DataFrame(), {})
     assert result.state is None
-    assert result.filters == ()
+    assert result.checks == ()
+    assert result.mandatory_passed is False
     assert result.notes == ("No daily data",)
     assert result.groups == ()
 
@@ -48,10 +46,14 @@ def test_too_little_history_is_reported(frames: dict[str, pd.DataFrame]) -> None
     assert "needs 13" in result.notes[0]
 
 
-def test_nine_checks_in_order(run: ScreenerRun) -> None:
-    names = [f.name for f in run.filters]
-    assert names == sorted(names)
-    assert [n[:2] for n in names] == [f"{i}." for i in range(1, 10)]
+def test_nine_checks_come_from_the_library_in_adr016_order(run: ScreenerRun) -> None:
+    assert [c.id for c in run.checks] == list(MandatoryCheckId)
+
+
+def test_checks_frame_numbers_checks_from_one(run: ScreenerRun) -> None:
+    names = checks_frame(run)["Check"].tolist()
+    assert names[0] == "1. Price and liquidity"
+    assert names[-1] == "9. Correction resilience"
 
 
 def test_all_six_groups_are_reported(run: ScreenerRun) -> None:
@@ -78,9 +80,10 @@ def test_missing_benchmark_is_unavailable_and_noted(
 ) -> None:
     result = run_screener("AAA", frames["AAA"], {"spy": frames["SPY"]})
     assert any(n.startswith("sector:") for n in result.notes)
-    outperformance = next(f for f in result.filters if f.name.startswith("7."))
-    assert outperformance.passed is False
-    assert "sector: unavailable" in outperformance.reason
+    check = next(c for c in result.checks if c.id is MandatoryCheckId.OUTPERFORMANCE)
+    # sector is a mandatory benchmark (ADR-007): missing data makes it unknown.
+    assert check.status is CheckStatus.UNKNOWN
+    assert "unavailable" in check.reason
 
 
 def test_benchmark_not_covering_stock_is_unavailable(
@@ -92,26 +95,32 @@ def test_benchmark_not_covering_stock_is_unavailable(
     assert any("spy: does not cover" in n for n in result.notes)
 
 
-def _run_with(filters: tuple[FilterOutcome, ...], base: ScreenerRun) -> ScreenerRun:
-    return replace(base, filters=filters)
-
-
-def test_mandatory_passed_needs_every_check(run: ScreenerRun) -> None:
-    ok = tuple(FilterOutcome(f"{i}. x", True, "") for i in range(1, 9))
-    assert _run_with(ok, run).mandatory_passed is True
-    assert (
-        _run_with((*ok, FilterOutcome("8. y", False, "")), run).mandatory_passed
-        is False
+def _run_with(statuses: list[CheckStatus], base: ScreenerRun) -> ScreenerRun:
+    checks = tuple(
+        MandatoryCheck(cid, cid.value, status, "")
+        for cid, status in zip(MandatoryCheckId, statuses, strict=True)
     )
-    assert (
-        _run_with((*ok, FilterOutcome("8. y", None, "")), run).mandatory_passed is False
+    failed = tuple(
+        c.id for c in checks if c.status in (CheckStatus.FAILED, CheckStatus.UNKNOWN)
     )
+    return replace(base, mandatory=MandatoryChecksResult(checks, not failed, failed))
 
 
-def test_untestable_corrections_do_not_block(run: ScreenerRun) -> None:
-    ok = tuple(FilterOutcome(f"{i}. x", True, "") for i in range(1, 9))
-    untestable = FilterOutcome(CORRECTIONS, None, "not testable")
-    assert _run_with((*ok, untestable), run).mandatory_passed is True
+def test_mandatory_passed_is_the_library_verdict(run: ScreenerRun) -> None:
+    assert run.mandatory_passed is run.mandatory.mandatory_passed
+
+
+def test_failed_checks_lists_failed_and_unknown_but_not_not_applicable(
+    run: ScreenerRun,
+) -> None:
+    statuses = [CheckStatus.PASSED] * 9
+    statuses[1] = CheckStatus.FAILED
+    statuses[4] = CheckStatus.UNKNOWN
+    statuses[8] = CheckStatus.NOT_APPLICABLE
+    assert failed_checks(_run_with(statuses, run)) == [
+        "2. prior_impulse",
+        "5. rising_lows",
+    ]
 
 
 def test_state_labels(run: ScreenerRun) -> None:
