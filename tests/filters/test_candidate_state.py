@@ -151,9 +151,7 @@ def test_synthetic_five_weeks_pre_watch_pre_watch_confirmed():
     passed[0, 22] = False  # checks fail after confirmation: stays confirmed
     confirmed = np.zeros_like(close, dtype=bool)
     confirmed[0, 19] = True  # Friday of week 4, a completed week confirms
-    out = assign_candidate_states(
-        close, np.full_like(close, 100.0), passed, confirmed
-    )
+    out = assign_candidate_states(close, np.full_like(close, 100.0), passed, confirmed)
     expected = (
         [PRE] * 5  # week 1: close 100 == 100, equal is pre
         + [WATCH] * 5  # week 2: 102 > 100

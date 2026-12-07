@@ -1,9 +1,7 @@
 """One screening run over daily bars, built only from the screener's features.
 
-PROTOTYPE, notebooks only. Step 4 below stands in for task #46 (candidate
-state machine), which is not in ``src/screener`` yet; once it lands, replace
-``_with_state`` with a call to it. Do not import this module from ``src`` or
-from any service.
+PROTOTYPE, notebooks only. Do not import this module from ``src`` or from
+any service.
 
 Notebooks 07 and 08 share this module so both show the same numbers:
 
@@ -12,13 +10,15 @@ Notebooks 07 and 08 share this module so both show the same numbers:
    six score groups, and the best one is chosen by ADR-013;
 3. the nine mandatory checks come from ``screener.filters.mandatory`` (#45,
    ADR-016), fed with the chosen window's results;
-4. the candidate state follows spec section 13.
+4. the candidate state comes from ``screener.filters.candidate_state`` (#46,
+   spec section 13), for the last day only, with the chosen window's live
+   resistance level and no weekly confirmation.
 
 Nothing here recomputes a financial rule: it only calls ``screener.features``
 and ``screener.filters`` and arranges their results. A group that could not be
 computed stays visible as "no input" instead of being replaced by a number.
-``Confirmed breakout`` needs weekly confirmation that is not implemented yet,
-so the run only returns ``Pre-breakout`` or ``Breakout watch``.
+``Confirmed breakout`` needs the weekly confirmation of #47 and per-day inputs
+(#181), so the run only returns ``Pre-breakout`` or ``Breakout watch``.
 """
 
 from __future__ import annotations
@@ -72,6 +72,7 @@ from screener.features.volume_behaviour import (
     VolumeBehaviourResult,
     volume_behaviour,
 )
+from screener.filters.candidate_state import assign_candidate_states
 from screener.filters.mandatory import (
     MandatoryCheck,
     MandatoryChecksResult,
@@ -462,12 +463,17 @@ def run_screener(
 
 
 def _with_state(run: ScreenerRun) -> ScreenerRun:
-    """Spec section 13: filters passed, then position relative to resistance."""
-    state = None
-    if run.mandatory_passed and run.best is not None:
-        state = (
-            CandidateState.BREAKOUT_WATCH
-            if run.best.price_position.above_resistance
-            else CandidateState.PRE_BREAKOUT
-        )
-    return ScreenerRun(**{**run.__dict__, "state": state})
+    """Spec section 13 via the library, one ticker and one day, not confirmed.
+
+    A missing close or resistance level is passed as NaN, which the library
+    treats as "not a candidate".
+    """
+    close = np.nan if run.daily_close is None else run.daily_close
+    level = run.best.resistance.level if run.best is not None else None
+    states = assign_candidate_states(
+        close=np.array([[close]], dtype=float),
+        resistance=np.array([[np.nan if level is None else level]], dtype=float),
+        mandatory_passed=np.array([[run.mandatory_passed]], dtype=bool),
+        weekly_confirmed=np.array([[False]], dtype=bool),
+    )
+    return ScreenerRun(**{**run.__dict__, "state": states.state[0, 0]})

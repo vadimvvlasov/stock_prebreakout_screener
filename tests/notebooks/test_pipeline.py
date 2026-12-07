@@ -8,10 +8,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from _support.helpers import load_ticker_data
-from _support.pipeline import ScreenerRun, run_screener
+from _support.pipeline import ScreenerRun, _with_state, run_screener
 from _support.tables import checks_frame, failed_checks
 
 from screener.domain.enums import CandidateState, CheckStatus, MandatoryCheckId
+from screener.features.resistance import Resistance
 from screener.features.score import DEFAULT_WEIGHTS
 from screener.filters.mandatory import MandatoryCheck, MandatoryChecksResult
 
@@ -129,6 +130,42 @@ def test_state_labels(run: ScreenerRun) -> None:
     assert pre.state_label == "Pre-breakout"
     watch = replace(run, state=CandidateState.BREAKOUT_WATCH)
     assert watch.state_label == "Breakout watch"
+
+
+def _candidate(run: ScreenerRun, close: float | None, level: float | None):
+    """``run`` with all nine checks passed, a given close and resistance."""
+    assert run.best is not None
+    passed = _run_with([CheckStatus.PASSED] * 9, run)
+    best = replace(run.best, resistance=Resistance(level=level, touches=2))
+    return replace(passed, daily_close=close, best=best, state=None)
+
+
+@pytest.mark.parametrize(
+    ("close", "level", "expected"),
+    [
+        (99.0, 100.0, CandidateState.PRE_BREAKOUT),  # below the level
+        (100.0, 100.0, CandidateState.PRE_BREAKOUT),  # equal, strict > (ADR-014)
+        (100.01, 100.0, CandidateState.BREAKOUT_WATCH),  # one tick above
+        (101.0, None, None),  # no resistance level: unknown input
+        (None, 100.0, None),  # no close: unknown input
+    ],
+)
+def test_with_state_uses_library_rule(
+    run: ScreenerRun,
+    close: float | None,
+    level: float | None,
+    expected: CandidateState | None,
+) -> None:
+    assert _with_state(_candidate(run, close, level)).state is expected
+
+
+def test_with_state_failed_checks_is_not_a_candidate(run: ScreenerRun) -> None:
+    statuses = [CheckStatus.PASSED] * 9
+    statuses[0] = CheckStatus.FAILED
+    failed = replace(
+        _candidate(run, 101.0, 100.0), mandatory=_run_with(statuses, run).mandatory
+    )
+    assert _with_state(failed).state is None
 
 
 def test_as_of_truncates_stock_and_benchmarks(frames: dict[str, pd.DataFrame]) -> None:
