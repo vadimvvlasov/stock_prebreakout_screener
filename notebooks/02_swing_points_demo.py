@@ -2,7 +2,7 @@
 
 This notebook visualizes swing highs and swing lows detected using the five-bar
 pattern detection algorithm. Swing points are marked on weekly candlestick charts
-with their confirmation bar numbers.
+with the week in which each one is confirmed.
 
 Key concepts:
 - **Swing High**: A high that is strictly greater than the highs of two weeks
@@ -19,54 +19,76 @@ app = marimo.App(width="full")
 
 
 @app.cell
-def _(mo):
-    """Display notebook title and description."""
-    mo.md(
-        """
-        # Swing Points Demonstration
-
-        Visualize swing highs and swing lows using the five-bar pattern detection.
-
-        **What are swing points?**
-        - **Swing High**: A weekly high that exceeds all four neighboring weeks (2 before, 2 after)
-        - **Swing Low**: A weekly low that is lower than all four neighboring weeks
-        - **Confirmation**: Points are confirmed 2 weeks after they occur (no look-ahead)
-
-        Adjust the lookback parameter to see how many recent swing points to highlight.
-        """
-    )
-
-
-@app.cell
 def _():
     """Import required modules."""
     from datetime import date, timedelta
 
     import marimo as mo
     import matplotlib.pyplot as plt
-
-    # Import helper functions
     from _support.helpers import (
         DEFAULT_DEMO_TICKER,
-        add_synthetic_watermark,
         get_demo_ticker_suggestions,
         load_ticker_data,
         validate_ticker,
     )
+    from _support.price_chart import draw_candles, first_visible, format_price_axes
+    from _support.style import DOWN, FIG_PRICE, UP, finish_figure
+    from _support.ui import header, with_data_label
+    from matplotlib.lines import Line2D
 
-    from screener.features.swing_points import detect_swing_points
+    from screener.features.swing_points import (
+        KIND_HIGH,
+        KIND_LOW,
+        detect_swing_points,
+    )
 
     return (
         DEFAULT_DEMO_TICKER,
-        add_synthetic_watermark,
+        DOWN,
+        FIG_PRICE,
+        KIND_HIGH,
+        KIND_LOW,
+        Line2D,
+        UP,
         date,
         detect_swing_points,
+        draw_candles,
+        finish_figure,
+        first_visible,
+        format_price_axes,
         get_demo_ticker_suggestions,
+        header,
         load_ticker_data,
         mo,
         plt,
         timedelta,
         validate_ticker,
+        with_data_label,
+    )
+
+
+@app.cell
+def _(header):
+    """Display notebook title and description."""
+    header(
+        "Swing Points Demonstration",
+        "Swing highs and swing lows on completed weekly bars, found with the "
+        "five-bar pattern.",
+        """
+        - **Swing High**: a weekly high strictly above the highs of the two
+          weeks before and the two weeks after it
+        - **Swing Low**: a weekly low strictly below the lows of the two weeks
+          before and the two weeks after it
+        - **Confirmation**: a swing point is known only two weeks after its
+          extreme, when both following weeks have closed. The screener never
+          uses a swing point before its confirmation week (no look-ahead)
+        - The first two and the last two weeks of a series cannot hold a
+          swing point
+
+        The slider sets how many of the most recent swing highs and lows are
+        highlighted and labelled with their confirmation week; older ones stay
+        visible but faded.
+        """,
     )
 
 
@@ -91,7 +113,7 @@ def _(mo):
         stop=10,
         value=5,
         step=1,
-        label="Number of recent swing points to highlight",
+        label="Recent swing points to highlight",
         show_value=True,
     )
 
@@ -124,7 +146,7 @@ def _(date, load_ticker_data, ticker, timedelta, validation_error):
         df = None
         is_synthetic = False
     else:
-        # Load data for the last 2 years
+        # Two years of daily bars
         end_date = date.today()
         start_date = end_date - timedelta(days=2 * 365)
 
@@ -136,17 +158,6 @@ def _(date, load_ticker_data, ticker, timedelta, validation_error):
 
         is_synthetic = df.attrs.get("synthetic", False) if df is not None else False
     return df, is_synthetic
-
-
-@app.cell
-def _(is_synthetic, mo, validation_error):
-    """Display warning when using synthetic data."""
-    _msg = None
-    if not validation_error and is_synthetic:
-        _msg = mo.callout(
-            "Using synthetic data - real market data not available", kind="warn"
-        )
-    _msg  # noqa: B018
 
 
 @app.cell
@@ -163,35 +174,28 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(detect_swing_points, validation_error, weekly_df):
+def _(KIND_HIGH, KIND_LOW, detect_swing_points, validation_error, weekly_df):
     """Detect swing points."""
     if validation_error or weekly_df is None or weekly_df.empty:
-        swing_points = None
         swing_highs = None
         swing_lows = None
     else:
-        # Prepare arrays for detection (single ticker, so shape is (1, n_weeks))
-        high_array = weekly_df["High"].values.reshape(1, -1)
-        low_array = weekly_df["Low"].values.reshape(1, -1)
+        # Single ticker, so the arrays have shape (1, n_weeks)
+        swing_points = detect_swing_points(
+            weekly_df["High"].values.reshape(1, -1),
+            weekly_df["Low"].values.reshape(1, -1),
+        )
 
-        # Detect swing points
-        swing_points = detect_swing_points(high_array, low_array)
+        def _select(kind):
+            mask = swing_points.kind == kind
+            return {
+                "extreme_idx": swing_points.extreme_idx[mask],
+                "confirm_idx": swing_points.confirm_idx[mask],
+                "price": swing_points.price[mask],
+            }
 
-        # Extract highs and lows (ticker index is 0 since we have only one ticker)
-        high_mask = swing_points.kind == 0  # KIND_HIGH
-        low_mask = swing_points.kind == 1  # KIND_LOW
-
-        swing_highs = {
-            "extreme_idx": swing_points.extreme_idx[high_mask],
-            "confirm_idx": swing_points.confirm_idx[high_mask],
-            "price": swing_points.price[high_mask],
-        }
-
-        swing_lows = {
-            "extreme_idx": swing_points.extreme_idx[low_mask],
-            "confirm_idx": swing_points.confirm_idx[low_mask],
-            "price": swing_points.price[low_mask],
-        }
+        swing_highs = _select(KIND_HIGH)
+        swing_lows = _select(KIND_LOW)
     return swing_highs, swing_lows
 
 
@@ -209,19 +213,26 @@ def _(mo, validation_error, weekly_df):
 
 @app.cell
 def _(
-    add_synthetic_watermark,
+    DOWN,
+    FIG_PRICE,
+    Line2D,
+    UP,
+    draw_candles,
+    finish_figure,
+    first_visible,
+    format_price_axes,
     is_synthetic,
     lookback,
     plt,
     swing_highs,
     swing_lows,
     ticker,
-    timedelta,
     validation_error,
     weekly_df,
+    with_data_label,
 ):
     """Create weekly candlestick chart with swing points."""
-    _fig = None
+    _output = None
     if (
         not validation_error
         and weekly_df is not None
@@ -229,147 +240,87 @@ def _(
         and swing_highs is not None
         and swing_lows is not None
     ):
-        _fig, ax = plt.subplots(figsize=(14, 8))
+        _fig, _ax = plt.subplots(figsize=FIG_PRICE)
+        draw_candles(_ax, weekly_df)
+        _dates = weekly_df.index
 
-        # Plot candlesticks
-        dates = weekly_df.index
-        opens = weekly_df["Open"].values
-        highs = weekly_df["High"].values
-        lows = weekly_df["Low"].values
-        closes = weekly_df["Close"].values
-
-        # Create candlestick chart manually
-        for i, (d, o, h, l, c) in enumerate(zip(dates, opens, highs, lows, closes)):
-            color = "green" if c >= o else "red"
-            # Draw high-low line
-            ax.plot([d, d], [l, h], color="black", linewidth=0.5)
-            # Draw open-close box
-            height = abs(c - o)
-            bottom = min(o, c)
-            ax.add_patch(
-                plt.Rectangle(
-                    (d, bottom),
-                    timedelta(days=5),  # Width of candlestick
-                    height,
-                    facecolor=color,
-                    edgecolor="black",
-                    linewidth=0.5,
-                    alpha=0.7,
-                )
+        for _points, _marker, _color, _offset, _va in (
+            (swing_highs, "v", DOWN, 12, "bottom"),
+            (swing_lows, "^", UP, -12, "top"),
+        ):
+            # Every swing point, faded; the most recent ones on top
+            _ax.scatter(
+                _points["extreme_idx"],
+                _points["price"] * (1.02 if _marker == "v" else 0.98),
+                marker=_marker,
+                s=60,
+                color=_color,
+                alpha=0.3,
+                zorder=4,
             )
-
-        # Determine which swing points to highlight (most recent N based on lookback)
-        # Get indices of recent swing points
-        if len(swing_highs["extreme_idx"]) > 0:
-            recent_high_indices = swing_highs["extreme_idx"][-lookback:]
-            recent_high_prices = swing_highs["price"][-lookback:]
-            recent_high_confirms = swing_highs["confirm_idx"][-lookback:]
-
-            # Plot swing highs
-            for idx, price, confirm_idx in zip(
-                recent_high_indices, recent_high_prices, recent_high_confirms
-            ):
-                ax.scatter(
-                    dates[idx],
-                    price,
-                    color="red",
-                    s=100,
-                    marker="v",
+            _recent = zip(
+                _points["extreme_idx"][-lookback:],
+                _points["price"][-lookback:],
+                _points["confirm_idx"][-lookback:],
+                strict=True,
+            )
+            for _idx, _price, _confirm in _recent:
+                _y = _price * (1.02 if _marker == "v" else 0.98)
+                _ax.scatter(
+                    _idx,
+                    _y,
+                    marker=_marker,
+                    s=110,
+                    color=_color,
+                    edgecolor="white",
                     zorder=5,
-                    edgecolors="darkred",
-                    linewidths=1.5,
                 )
-                # Annotate with confirmation bar number
-                ax.annotate(
-                    f"C: {confirm_idx}",
-                    xy=(dates[idx], price),
-                    xytext=(0, 10),
+                # Label with the week the point became known to the screener
+                _label = (
+                    f"conf. {_dates[_confirm]:%d %b}"
+                    if _confirm < len(_dates)
+                    else "not yet confirmed"
+                )
+                _ax.annotate(
+                    _label,
+                    xy=(_idx, _y),
+                    xytext=(0, _offset),
                     textcoords="offset points",
                     ha="center",
+                    va=_va,
                     fontsize=8,
-                    color="darkred",
-                    weight="bold",
+                    color=_color,
                 )
 
-        if len(swing_lows["extreme_idx"]) > 0:
-            recent_low_indices = swing_lows["extreme_idx"][-lookback:]
-            recent_low_prices = swing_lows["price"][-lookback:]
-            recent_low_confirms = swing_lows["confirm_idx"][-lookback:]
-
-            # Plot swing lows
-            for idx, price, confirm_idx in zip(
-                recent_low_indices, recent_low_prices, recent_low_confirms
-            ):
-                ax.scatter(
-                    dates[idx],
-                    price,
-                    color="green",
-                    s=100,
-                    marker="^",
-                    zorder=5,
-                    edgecolors="darkgreen",
-                    linewidths=1.5,
-                )
-                # Annotate with confirmation bar number
-                ax.annotate(
-                    f"C: {confirm_idx}",
-                    xy=(dates[idx], price),
-                    xytext=(0, -15),
-                    textcoords="offset points",
-                    ha="center",
-                    fontsize=8,
-                    color="darkgreen",
-                    weight="bold",
-                )
-
-        ax.set_xlabel("Date", fontsize=12)
-        ax.set_ylabel("Price", fontsize=12)
-        ax.set_title(
-            f"{ticker} - Weekly Candlestick Chart with Swing Points (Last {lookback} Points)",
-            fontsize=14,
-            weight="bold",
+        format_price_axes(_ax, weekly_df, first_visible(len(weekly_df)))
+        _ax.set_ylabel("Price ($)")
+        _ax.set_title(
+            f"{ticker} — weekly bars with swing points "
+            f"(latest {lookback} of each kind labelled)"
         )
-        ax.grid(True, alpha=0.3)
-
-        # Add legend
-        from matplotlib.lines import Line2D
-
-        legend_elements = [
-            Line2D(
-                [0],
-                [0],
-                marker="v",
-                color="w",
-                markerfacecolor="red",
-                markersize=10,
-                label="Swing High",
-                markeredgecolor="darkred",
-            ),
-            Line2D(
-                [0],
-                [0],
-                marker="^",
-                color="w",
-                markerfacecolor="green",
-                markersize=10,
-                label="Swing Low",
-                markeredgecolor="darkgreen",
-            ),
-        ]
-        ax.legend(handles=legend_elements, loc="upper left")
-
-        plt.tight_layout()
-
-        # Add synthetic data watermark if applicable
-        if is_synthetic:
-            add_synthetic_watermark(_fig)
-
-    # Return figure for display
-    _fig  # noqa: B018
+        _ax.legend(
+            handles=[
+                Line2D([], [], marker="v", ls="", color=DOWN, ms=9, label="Swing high"),
+                Line2D([], [], marker="^", ls="", color=UP, ms=9, label="Swing low"),
+            ],
+            loc="upper left",
+        )
+        _output = with_data_label(
+            finish_figure(_fig, synthetic=is_synthetic), synthetic=is_synthetic
+        )
+    _output  # noqa: B018
 
 
 @app.cell
-def _(mo, swing_highs, swing_lows, validation_error, weekly_df):
+def _(
+    is_synthetic,
+    mo,
+    swing_highs,
+    swing_lows,
+    validation_error,
+    weekly_df,
+    with_data_label,
+):
     """Display swing point statistics."""
     _output = None
     if (
@@ -381,20 +332,19 @@ def _(mo, swing_highs, swing_lows, validation_error, weekly_df):
     ):
         num_highs = len(swing_highs["extreme_idx"])
         num_lows = len(swing_lows["extreme_idx"])
-        total_weeks = len(weekly_df)
 
-        _output = mo.md(
-            f"""
-            ## Swing Point Statistics
+        _output = with_data_label(
+            mo.md(
+                f"""
+                ## Swing Point Statistics
 
-            - **Total weeks analyzed**: {total_weeks}
-            - **Swing highs detected**: {num_highs}
-            - **Swing lows detected**: {num_lows}
-            - **Total swing points**: {num_highs + num_lows}
-
-            *Note*: Swing points require 2 weeks before and after for confirmation,
-            so the first 2 and last 2 weeks cannot have swing points.
-            """
+                - **Weeks analyzed**: {len(weekly_df)}
+                - **Swing highs detected**: {num_highs}
+                - **Swing lows detected**: {num_lows}
+                - **Total swing points**: {num_highs + num_lows}
+                """
+            ),
+            synthetic=is_synthetic,
         )
     _output  # noqa: B018
 

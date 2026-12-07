@@ -25,56 +25,79 @@ def _():
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
-
-    # Import helper functions
+    import pandas as pd
     from _support.helpers import (
         DEFAULT_DEMO_TICKER,
-        add_synthetic_watermark,
         get_demo_ticker_suggestions,
         load_ticker_data,
         validate_ticker,
     )
+    from _support.price_chart import draw_candles, first_visible, format_price_axes
+    from _support.style import (
+        BASE,
+        FAINT,
+        FIG_TWO_PANEL,
+        GRID_ALPHA,
+        HIGHLIGHT,
+        MOVING_AVERAGE,
+        finish_figure,
+    )
+    from _support.ui import header, with_data_label
 
-    # Import base detection modules
     from screener.features.base_windows import enumerate_base_windows
     from screener.features.trend_ma import sma
 
     return (
+        BASE,
         DEFAULT_DEMO_TICKER,
-        add_synthetic_watermark,
+        FAINT,
+        FIG_TWO_PANEL,
+        GRID_ALPHA,
+        HIGHLIGHT,
+        MOVING_AVERAGE,
         date,
+        draw_candles,
         enumerate_base_windows,
+        finish_figure,
+        first_visible,
+        format_price_axes,
         get_demo_ticker_suggestions,
+        header,
         load_ticker_data,
         mo,
         np,
+        pd,
         plt,
         sma,
         timedelta,
         validate_ticker,
+        with_data_label,
     )
 
 
 @app.cell
-def _(mo):
+def _(header):
     """Display notebook title and description."""
-    mo.md(
+    header(
+        "Base Detection Visualization",
+        "Candidate base windows of 13 to 52 weeks ending at the latest "
+        "completed week, and their depth.",
         """
-        # Base Detection Visualization
+        - **Base window**: the last *N* completed weeks, for every *N* from
+          13 to 52. All windows end at the decision week (the latest
+          completed week)
+        - **Depth**: (highest high − lowest low) / highest high of the window
+        - **Eligible base**: a valid window with depth ≤ 25%
+        - **30-week MA**: simple moving average of weekly closes, the trend
+          reference
 
-        Visualize base window detection and trend analysis using weekly data.
+        This notebook highlights the **longest** eligible window. The full
+        screener (notebook 07) scores every eligible window and keeps the best
+        one (ADR-013), so its choice can differ.
 
-        **What is a base?**
-        - **Base Window**: A consolidation period of 13-52 weeks
-        - **Depth**: Price range (HH - LL) / HH expressed as percentage
-        - **Eligible Base**: Window with depth ≤ 25% (not too volatile)
-        - **Selected Base**: The base chosen for analysis (highlighted)
-
-        **Trend Indicator:**
-        - **30-week MA**: Simple moving average showing trend direction
-
-        Enter a ticker symbol to see its base windows and trend.
-        """
+        The lower panel shows the depth of every window length; bars below
+        the 25% line are eligible.
+        """,
     )
 
 
@@ -115,31 +138,18 @@ def _(date, load_ticker_data, ticker, timedelta, validation_error):
         df = None
         is_synthetic = False
     else:
-        # Load data for the last 2 years
+        # Two years of daily bars
         end_date = date.today()
-        _end_date = end_date
         start_date = end_date - timedelta(days=2 * 365)
-        _start_date = start_date
 
         df = load_ticker_data(
             ticker=ticker,
-            start_date=_start_date,
-            end_date=_end_date,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         is_synthetic = df.attrs.get("synthetic", False) if df is not None else False
     return df, is_synthetic
-
-
-@app.cell
-def _(is_synthetic, mo, validation_error):
-    """Display warning when using synthetic data."""
-    _msg = None
-    if not validation_error and is_synthetic:
-        _msg = mo.callout(
-            "Using synthetic data - real market data not available", kind="warn"
-        )
-    _msg  # noqa: B018
 
 
 @app.cell
@@ -156,24 +166,24 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(enumerate_base_windows, validation_error, weekly_df):
-    """Enumerate base windows."""
+def _(enumerate_base_windows, np, validation_error, weekly_df):
+    """Enumerate base windows and pick the longest eligible one."""
     if validation_error or weekly_df is None or weekly_df.empty:
         base_windows = None
+        selected_base_idx = None
     else:
-        # Prepare arrays for base window detection (single ticker, shape: (1, n_weeks))
-        _high_array = weekly_df["High"].values.reshape(1, -1)
-        _low_array = weekly_df["Low"].values.reshape(1, -1)
-
-        # Enumerate base windows (13-52 weeks, max depth 25%)
+        # Single ticker, so the arrays have shape (1, n_weeks)
         base_windows = enumerate_base_windows(
-            _high_array,
-            _low_array,
+            weekly_df["High"].values.reshape(1, -1),
+            weekly_df["Low"].values.reshape(1, -1),
             min_weeks=13,
             max_weeks=52,
             max_depth=0.25,
         )
-    return (base_windows,)
+        # Lengths ascend, so the last eligible window is the longest
+        _eligible = np.where(base_windows.eligible[0, :])[0]
+        selected_base_idx = int(_eligible[-1]) if len(_eligible) else None
+    return base_windows, selected_base_idx
 
 
 @app.cell
@@ -182,14 +192,7 @@ def _(sma, validation_error, weekly_df):
     if validation_error or weekly_df is None or weekly_df.empty:
         ma_30w = None
     else:
-        # Prepare close array for MA calculation (shape: (1, n_weeks))
-        _close_array = weekly_df["Close"].values.reshape(1, -1)
-
-        # Calculate 30-week simple moving average
-        ma_values = sma(_close_array, window=30)
-
-        # Extract values for single ticker (remove ticker dimension)
-        ma_30w = ma_values[0, :]
+        ma_30w = sma(weekly_df["Close"].values.reshape(1, -1), window=30)[0, :]
     return (ma_30w,)
 
 
@@ -207,19 +210,29 @@ def _(mo, validation_error, weekly_df):
 
 @app.cell
 def _(
-    add_synthetic_watermark,
+    BASE,
+    FAINT,
+    FIG_TWO_PANEL,
+    GRID_ALPHA,
+    HIGHLIGHT,
+    MOVING_AVERAGE,
     base_windows,
+    draw_candles,
+    finish_figure,
+    first_visible,
+    format_price_axes,
     is_synthetic,
     ma_30w,
     np,
     plt,
+    selected_base_idx,
     ticker,
-    timedelta,
     validation_error,
     weekly_df,
+    with_data_label,
 ):
-    """Create weekly chart with base windows and 30-week MA."""
-    _fig = None
+    """Create weekly chart with the selected base and a depth panel."""
+    _output = None
     if (
         not validation_error
         and weekly_df is not None
@@ -227,172 +240,101 @@ def _(
         and base_windows is not None
         and ma_30w is not None
     ):
-        _fig, ax = plt.subplots(figsize=(14, 10))
-
-        # Plot candlesticks
-        dates = weekly_df.index
-        opens = weekly_df["Open"].values
-        highs = weekly_df["High"].values
-        lows = weekly_df["Low"].values
-        closes = weekly_df["Close"].values
-
-        # Create candlestick chart manually
-        for _i, (d, o, h, l, c) in enumerate(zip(dates, opens, highs, lows, closes)):
-            color = "green" if c >= o else "red"
-            # Draw high-low line
-            ax.plot([d, d], [l, h], color="black", linewidth=0.5)
-            # Draw open-close box
-            height = abs(c - o)
-            bottom = min(o, c)
-            ax.add_patch(
-                plt.Rectangle(
-                    (d, bottom),
-                    timedelta(days=5),  # Width of candlestick
-                    height,
-                    facecolor=color,
-                    edgecolor="black",
-                    linewidth=0.5,
-                    alpha=0.7,
-                )
-            )
-
-        # Plot 30-week MA as gray dashed line
-        ma_valid = np.isfinite(ma_30w)
-        if ma_valid.any():
-            ax.plot(
-                dates[ma_valid],
-                ma_30w[ma_valid],
-                color="gray",
-                linestyle="--",
-                linewidth=2,
-                label="30-week MA",
-                zorder=3,
-            )
-
-        # Get eligible base windows (single ticker, so row index is 0)
-        _eligible_mask = base_windows.eligible[0, :]
-        eligible_indices = np.where(_eligible_mask)[0]
-
-        # Find the longest eligible base (selected base)
-        selected_base_idx = None
-        if len(eligible_indices) > 0:
-            # Select longest eligible base
-            selected_base_idx = eligible_indices[-1]
-
-        # Plot all candidate base windows (blue shaded regions)
-        _valid_mask = base_windows.valid[0, :]
-        valid_indices = np.where(_valid_mask)[0]
-
-        for idx in valid_indices:
-            _start_idx = base_windows.start_idx[0, idx]
-            _length = base_windows.lengths[idx]
-            _depth = base_windows.depth[0, idx]
-            _is_eligible = base_windows.eligible[0, idx]
-            _is_selected = idx == selected_base_idx
-
-            # Determine color
-            if _is_selected:
-                color = "gold"
-                alpha = 0.4
-            elif _is_eligible:
-                color = "blue"
-                alpha = 0.2
-            else:
-                color = "lightgray"
-                alpha = 0.15
-
-            # Shade the base window region
-            _start_date = dates[_start_idx]
-            _end_date = dates[-1]  # Decision week is the last week
-
-            ax.axvspan(
-                _start_date,
-                _end_date,
-                alpha=alpha,
-                color=color,
-                zorder=1,
-            )
-
-            # Add depth percentage annotation for eligible bases
-            if _is_eligible:
-                # Position annotation at the middle of the window
-                _mid_date = _start_date + (_end_date - _start_date) / 2
-                _mid_price = (highs[_start_idx:].max() + lows[_start_idx:].min()) / 2
-
-                ax.annotate(
-                    f"{_depth * 100:.1f}%",
-                    xy=(_mid_date, _mid_price),
-                    fontsize=9,
-                    ha="center",
-                    va="center",
-                    bbox={
-                        "boxstyle": "round,pad=0.3",
-                        "facecolor": "white",
-                        "alpha": 0.7,
-                    },
-                    zorder=4,
-                )
-
-        # Add legend entries manually
-        from matplotlib.patches import Patch
-
-        legend_elements = [
-            plt.Line2D(
-                [0],
-                [0],
-                color="gray",
-                linestyle="--",
-                linewidth=2,
-                label="30-week MA",
-            ),
-        ]
-
-        if len(valid_indices) > 0:
-            legend_elements.append(
-                Patch(facecolor="blue", alpha=0.2, label="Candidate Base (eligible)")
-            )
-            legend_elements.append(
-                Patch(
-                    facecolor="lightgray",
-                    alpha=0.15,
-                    label="Candidate Base (too deep)",
-                )
-            )
-
-        if selected_base_idx is not None:
-            _sel_length = base_windows.lengths[selected_base_idx]
-            _sel_depth = base_windows.depth[0, selected_base_idx]
-            legend_elements.append(
-                Patch(
-                    facecolor="gold",
-                    alpha=0.4,
-                    label=f"Selected Base ({_sel_length}w, {_sel_depth * 100:.1f}%)",
-                )
-            )
-
-        ax.legend(handles=legend_elements, loc="upper left")
-
-        ax.set_xlabel("Date", fontsize=12)
-        ax.set_ylabel("Price", fontsize=12)
-        ax.set_title(
-            f"{ticker} - Base Detection (13-52 weeks, max 25% depth)",
-            fontsize=14,
-            weight="bold",
+        _fig, (_ax, _depth_ax) = plt.subplots(
+            2, 1, figsize=FIG_TWO_PANEL, height_ratios=(3, 1)
         )
-        ax.grid(True, alpha=0.3)
+        _n = len(weekly_df)
+        draw_candles(_ax, weekly_df)
 
-        plt.tight_layout()
+        _ma_ok = np.isfinite(ma_30w)
+        _ax.plot(
+            np.arange(_n)[_ma_ok],
+            ma_30w[_ma_ok],
+            color=MOVING_AVERAGE,
+            linestyle="--",
+            linewidth=1.8,
+            label="30-week MA",
+            zorder=4,
+        )
 
-        # Add synthetic data watermark if applicable
-        if is_synthetic:
-            add_synthetic_watermark(_fig)
+        _start = None
+        if selected_base_idx is not None:
+            _start = int(base_windows.start_idx[0, selected_base_idx])
+            _length = int(base_windows.lengths[selected_base_idx])
+            _depth = float(base_windows.depth[0, selected_base_idx])
+            _ax.axvspan(
+                _start - 0.5,
+                _n - 0.5,
+                color=BASE,
+                alpha=0.08,
+                label=f"Longest eligible base ({_length} weeks, depth {_depth:.1%})",
+            )
+            for _level, _name in (
+                (base_windows.highest_high[0, selected_base_idx], "Base high"),
+                (base_windows.lowest_low[0, selected_base_idx], "Base low"),
+            ):
+                _ax.hlines(
+                    _level,
+                    _start - 0.5,
+                    _n - 0.5,
+                    color=BASE,
+                    linestyle="--",
+                    linewidth=1,
+                    label=f"{_name} {_level:,.2f}",
+                )
 
-    # Return figure for display
-    _fig  # noqa: B018
+        format_price_axes(_ax, weekly_df, first_visible(_n, _start))
+        _ax.set_ylabel("Price ($)")
+        _ax.set_title(f"{ticker} — base detection (13–52 weeks, max depth 25%)")
+        _ax.legend(loc="upper left")
+
+        # Depth of every window length; eligible ones in the base colour
+        _valid = base_windows.valid[0, :]
+        _lengths = base_windows.lengths[_valid]
+        _depths = base_windows.depth[0, _valid] * 100
+        _eligible = base_windows.eligible[0, _valid]
+        _colors = np.where(_eligible, BASE, FAINT)
+        if selected_base_idx is not None:
+            _colors = np.where(
+                _lengths == base_windows.lengths[selected_base_idx],
+                HIGHLIGHT,
+                _colors,
+            )
+        _depth_ax.bar(_lengths, _depths, color=_colors, width=0.8)
+        _depth_ax.axhline(25, color="black", linewidth=1, linestyle=":")
+        _depth_ax.text(
+            _lengths.max() + 0.6 if len(_lengths) else 52,
+            25,
+            "25% limit",
+            va="center",
+            fontsize=9,
+        )
+        _depth_ax.set_xlabel("Window length (weeks)")
+        _depth_ax.set_ylabel("Depth (%)")
+        _depth_ax.set_title(
+            "Depth by window length (blue = eligible, gold = highlighted, "
+            "grey = too deep)",
+            fontsize=10,
+        )
+        _depth_ax.grid(True, axis="y", alpha=GRID_ALPHA)
+
+        _output = with_data_label(
+            finish_figure(_fig, synthetic=is_synthetic), synthetic=is_synthetic
+        )
+    _output  # noqa: B018
 
 
 @app.cell
-def _(base_windows, mo, np, ticker, validation_error, weekly_df):
+def _(
+    base_windows,
+    is_synthetic,
+    mo,
+    pd,
+    selected_base_idx,
+    validation_error,
+    weekly_df,
+    with_data_label,
+):
     """Display base window statistics."""
     _output = None
     if (
@@ -401,65 +343,45 @@ def _(base_windows, mo, np, ticker, validation_error, weekly_df):
         and len(weekly_df) >= 13
         and base_windows is not None
     ):
-        # Count eligible and valid bases
-        eligible_mask = base_windows.eligible[0, :]
-        valid_mask = base_windows.valid[0, :]
-
-        num_eligible = int(eligible_mask.sum())
-        num_valid = int(valid_mask.sum())
-        num_total = len(base_windows.lengths)
-
-        stats_md = f"""
+        _eligible = base_windows.eligible[0, :]
+        _summary = f"""
         ## Base Detection Statistics
 
-        ### Window Analysis
-        - **Ticker**: {ticker}
-        - **Total weeks analyzed**: {len(weekly_df)}
-        - **Candidate windows tested**: {num_total} (13-52 weeks)
-        - **Valid windows**: {num_valid}
-        - **Eligible bases** (depth ≤ 25%): {num_eligible}
+        - **Weeks analyzed**: {len(weekly_df)}
+        - **Window lengths tested**: {len(base_windows.lengths)} (13–52 weeks)
+        - **Valid windows**: {int(base_windows.valid[0, :].sum())}
+        - **Eligible bases** (depth ≤ 25%): {int(_eligible.sum())}
         """
+        _parts = [mo.md(_summary)]
 
-        if num_eligible == 0:
-            stats_md += "\n\n**No valid base windows detected.** This could mean:\n"
-            stats_md += (
-                "- Price is too volatile (all bases exceed 25% depth threshold)\n"
+        if selected_base_idx is None:
+            _parts.append(
+                mo.callout(
+                    "No eligible base: every window is deeper than 25%, "
+                    "or the price history is too short.",
+                    kind="info",
+                )
             )
-            stats_md += "- Insufficient price history (need at least 13 weeks)\n"
-            stats_md += "- Price data contains gaps or invalid values\n"
         else:
-            # Find selected base (longest eligible)
-            _eligible_indices = np.where(eligible_mask)[0]
-            _selected_idx = _eligible_indices[-1]
+            _dates = weekly_df.index
+            _rows = [
+                {
+                    "Weeks": int(base_windows.lengths[i]),
+                    "Start": f"{_dates[int(base_windows.start_idx[0, i])]:%Y-%m-%d}",
+                    "Depth": f"{base_windows.depth[0, i]:.1%}",
+                    "Highest high": f"{base_windows.highest_high[0, i]:,.2f}",
+                    "Lowest low": f"{base_windows.lowest_low[0, i]:,.2f}",
+                    "Highlighted": "✓ Longest" if i == selected_base_idx else "",
+                }
+                for i in reversed(range(len(base_windows.lengths)))
+                if _eligible[i]
+            ]
+            _parts += [
+                mo.md("### Eligible Bases (longest first)"),
+                mo.ui.table(pd.DataFrame(_rows), selection=None),
+            ]
 
-            _selected_length = base_windows.lengths[_selected_idx]
-            _selected_depth = base_windows.depth[0, _selected_idx]
-            _selected_hh = base_windows.highest_high[0, _selected_idx]
-            _selected_ll = base_windows.lowest_low[0, _selected_idx]
-            _selected_start = base_windows.start_idx[0, _selected_idx]
-
-            stats_md += f"""
-        ### Selected Base (Longest Eligible)
-        - **Length**: {_selected_length} weeks
-        - **Depth**: {_selected_depth * 100:.2f}%
-        - **Highest High**: ${_selected_hh:.2f}
-        - **Lowest Low**: ${_selected_ll:.2f}
-        - **Start week**: {_selected_start} (0-indexed from beginning)
-        - **End week**: {len(weekly_df) - 1} (decision week)
-            """
-
-            # Show distribution of depths for all eligible bases
-            if num_eligible > 1:
-                _eligible_depths = base_windows.depth[0, eligible_mask] * 100
-                _eligible_lengths = base_windows.lengths[eligible_mask]
-
-                stats_md += "\n\n### All Eligible Bases\n"
-                for _length, _depth in zip(_eligible_lengths, _eligible_depths):
-                    _marker = " ← SELECTED" if _length == _selected_length else ""
-                    stats_md += f"- **{_length} weeks**: {_depth:.2f}% depth{_marker}\n"
-
-        _output = mo.md(stats_md)
-
+        _output = with_data_label(mo.vstack(_parts), synthetic=is_synthetic)
     _output  # noqa: B018
 
 

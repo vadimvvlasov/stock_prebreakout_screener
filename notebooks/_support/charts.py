@@ -3,39 +3,12 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.ticker import FuncFormatter, NullFormatter
 
-from _support.helpers import add_synthetic_watermark
 from _support.pipeline import ScreenerRun
+from _support.price_chart import draw_candles, first_visible, format_price_axes
+from _support.style import BASE, DOWN, FIG_PRICE, RESISTANCE, UP, finish_figure
 from screener.features.swing_points import KIND_HIGH, KIND_LOW
-
-UP = "#1b7f5c"
-DOWN = "#c2410c"
-RESISTANCE = "#7c3aed"
-BASE = "#2563eb"
-MUTED = "#64748b"
-
-VISIBLE_WEEKS = 104  # about two years; the base must stay readable
-
-
-def draw_candles(ax, weekly) -> None:
-    """Weekly candles drawn with two vectorised calls."""
-    x = np.arange(len(weekly))
-    o = weekly["Open"].to_numpy()
-    c = weekly["Close"].to_numpy()
-    up = c >= o
-    colors = np.where(up, UP, DOWN)
-    ax.vlines(x, weekly["Low"], weekly["High"], colors=colors, linewidth=1, zorder=2)
-    ax.bar(
-        x,
-        np.maximum(np.abs(c - o), 1e-9),
-        bottom=np.minimum(o, c),
-        width=0.7,
-        color=colors,
-        zorder=3,
-    )
 
 
 def draw_run(ax, run: ScreenerRun, *, compact: bool = False) -> None:
@@ -68,37 +41,8 @@ def draw_run(ax, run: ScreenerRun, *, compact: bool = False) -> None:
         if not compact:
             _draw_swings(ax, run, best.start_idx)
 
-    first = _first_visible(n, best)
-    _format_axes(ax, weekly, first, compact=compact)
-
-
-def _first_visible(n: int, best) -> int:
-    """First plotted week: two years back, or earlier if the base is longer."""
-    first = n - VISIBLE_WEEKS
-    if best is not None:
-        first = min(first, best.start_idx - 8)
-    return max(0, first)
-
-
-def _format_axes(ax, weekly, first: int, *, compact: bool) -> None:
-    n = len(weekly)
-    shown = weekly.iloc[first:]
-    low, high = float(shown["Low"].min()), float(shown["High"].max())
-    ax.set_yscale("log")
-    ax.set_ylim(low * 0.95, high * 1.05)
-    ax.set_xlim(first - 1, n)
-    count = 3 if compact else 10
-    ticks = np.linspace(first, n - 1, count).astype(int)
-    ax.set_xticks(ticks)
-    ax.set_xticklabels(
-        [weekly.index[i].strftime("%b %y") for i in ticks],
-        fontsize=7 if compact else 10,
-    )
-    ax.set_yticks(np.geomspace(low, high, 3 if compact else 7))
-    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
-    ax.yaxis.set_minor_formatter(NullFormatter())
-    ax.grid(True, alpha=0.25)
-    ax.tick_params(axis="y", labelsize=7 if compact else 10)
+    start = best.start_idx if best is not None else None
+    format_price_axes(ax, weekly, first_visible(n, start), compact=compact)
 
 
 def _draw_swings(ax, run: ScreenerRun, start_idx: int) -> None:
@@ -122,16 +66,13 @@ def _draw_swings(ax, run: ScreenerRun, start_idx: int) -> None:
 
 def weekly_chart(run: ScreenerRun, title: str | None = None) -> Figure:
     """Full-size chart of one run."""
-    fig, ax = plt.subplots(figsize=(14, 7))
+    fig, ax = plt.subplots(figsize=FIG_PRICE)
     draw_run(ax, run)
     ax.set_ylabel("Price ($)")
     ax.set_title(title or f"{run.ticker} — weekly bars (completed weeks)")
     if ax.get_legend_handles_labels()[0]:
         ax.legend(loc="upper left")
-    fig.tight_layout()
-    if run.synthetic:
-        add_synthetic_watermark(fig)
-    return fig
+    return finish_figure(fig, synthetic=run.synthetic)
 
 
 def small_multiples(runs: list[ScreenerRun], columns: int = 3) -> Figure:
@@ -152,7 +93,4 @@ def small_multiples(runs: list[ScreenerRun], columns: int = 3) -> Figure:
         ax.set_title(f"{run.ticker}{mark}: {run.state_label}", fontsize=9)
     for ax in flat[len(runs) :]:
         ax.axis("off")
-    fig.tight_layout()
-    if any(run.synthetic for run in runs):
-        add_synthetic_watermark(fig)
-    return fig
+    return finish_figure(fig, synthetic=any(run.synthetic for run in runs))
