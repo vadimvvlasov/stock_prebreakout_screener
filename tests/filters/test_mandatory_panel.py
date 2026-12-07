@@ -174,14 +174,13 @@ def panels_2023():
 
 
 class CountingOutperformance:
-    """``OutperformanceSource`` returning nothing; counts calls per date."""
+    """``OutperformanceSource`` returning ``None``; counts calls per date."""
 
     def __init__(self):
         self.calls = Counter()
 
     def get(self, ticker, decision_date):
         self.calls[decision_date] += 1
-        return None
 
 
 def test_scored_week_source_snapshot_equals_scored_snapshot_source(panels_2023):
@@ -314,9 +313,7 @@ def test_price_position_follows_the_close_of_each_day():
     weekly, daily = panels({"AAA": closes})
     source = FakeWeekSource(weekly.tickers, snap=lambda t, on: (104.0, 105.0, 85.0, 10))
     _, out = run(weekly, daily, source)
-    got = [
-        status(out, 0, date(2024, 5, d), C.PRICE_POSITION) for d in (1, 2, 3)
-    ]
+    got = [status(out, 0, date(2024, 5, d), C.PRICE_POSITION) for d in (1, 2, 3)]
     assert got == [S.PASSED, S.FAILED, S.PASSED]
 
 

@@ -127,7 +127,7 @@ def test_breakout_on_week_end_session_confirms_against_level_frozen_that_day():
 
 
 def _incomplete_week():
-    weekly, daily = breakout_panels()
+    _, daily = breakout_panels()
     volume = daily.volume.copy()
     volume[0, day(date(2024, 7, 17))] = NAN  # Wed of week 15: no full bar
     daily = dataclasses.replace(daily, volume=volume)
@@ -135,7 +135,7 @@ def _incomplete_week():
 
 
 def _unfinished_week():
-    weekly, daily = breakout_panels()
+    _, daily = breakout_panels()
     weekly, daily = cut(daily, date(2024, 7, 18))  # Thu: week 15 not finished
     return weekly, daily, None
 
