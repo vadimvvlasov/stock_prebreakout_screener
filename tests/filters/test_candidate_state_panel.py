@@ -29,6 +29,8 @@ import pytest
 from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode, CandidateState
 from screener.features.base_windows import UNAVAILABLE
+from screener.features.score import PRICE_POSITION, PricePositionScorer
+from screener.filters.candidate_score_panel import candidate_scores_from_panel
 from screener.filters.candidate_state import assign_candidate_states
 from screener.filters.candidate_state_panel import candidate_states_from_panel
 from screener.filters.mandatory_panel import ScoredWeekSource
@@ -38,6 +40,7 @@ from tests.features.test_base_freeze_panel import (
     resolver,
 )
 from tests.features.test_base_freeze_panel import cut as cut_2023
+from tests.filters.test_candidate_score_panel import OUT_FIELDS, plain
 from tests.state_panels import (
     CAL,
     DAYS,
@@ -353,3 +356,60 @@ def test_zero_weeks_give_all_none_without_source_calls():
     assert out.mandatory.passed.tolist() == [[False, False, False]]
     assert out.confirmation.weekly_resistance.shape == (1, 0)
     _assert_no_source_calls(source, perf, corr)
+
+
+# --- scores (#188, ADR-019) -----------------------------------------------------
+
+
+def _assert_scores_equal(got, expected):
+    assert got.tickers == expected.tickers
+    assert got.dates == expected.dates
+    for name in OUT_FIELDS:
+        np.testing.assert_equal(
+            plain(getattr(got, name)), plain(getattr(expected, name)), err_msg=name
+        )
+
+
+def test_scores_equal_direct_candidate_scores_call_with_same_inputs():
+    weekly, daily = breakout_panels()
+    out = run(weekly, daily)
+    source = FakeWeekSource(weekly.tickers)
+    direct = candidate_scores_from_panel(
+        weekly,
+        daily,
+        out.boundaries,
+        source,
+        outperformance=RecordingOutperformance(),
+        corrections=RecordingCorrections(),
+    )
+    _assert_scores_equal(out.scores, direct)
+    # Hand check: AAA frozen from Tue 07-16 on with resistance 104; days
+    # 0..4 (on or before the first week_end) have no score.
+    assert out.scores.frozen[0, day(date(2024, 7, 22))]
+    assert out.scores.resistance[0, day(date(2024, 7, 22))] == 104.0
+    assert np.isnan(out.scores.total[:, :5]).all()
+    assert np.isfinite(out.scores.total[:, 5:]).all()
+
+
+def test_scores_use_given_weights_and_scorers():
+    # Only the price position group, weight 15. Wed 05-01, close 100 in LL 80
+    # / HH 105 with level 104: position 0.8 -> ramp 0.6, near (4/104 <= 5%)
+    # -> 15 x (2/3 x 0.6 + 1/3) = 11.0.
+    weekly, daily = breakout_panels()
+    out = candidate_states_from_panel(
+        weekly,
+        daily,
+        FakeWeekSource(weekly.tickers),
+        weights={PRICE_POSITION: 15.0},
+        scorers=(PricePositionScorer(),),
+    )
+    assert out.scores.total[0, day(date(2024, 5, 1))] == pytest.approx(11.0)
+
+
+def test_scored_week_source_scores_equal_direct_call():
+    weekly, daily = cut_2023(daily_2023((date(2023, 7, 11), 60.0)), date(2023, 7, 21))
+    source = ScoredWeekSource(weekly, daily, resolver(), **SCORED_WINDOW)
+    out = candidate_states_from_panel(weekly, daily, source)
+    direct = candidate_scores_from_panel(weekly, daily, out.boundaries, source)
+    _assert_scores_equal(out.scores, direct)
+    assert out.scores.frozen[0, -1]  # froze on Tue 07-11 (close 60 > 51)
