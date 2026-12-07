@@ -40,6 +40,12 @@ class EmptyBodyError(NasdaqTraderDownloadError):
         self.url = url
 
 
+class NetworkError(NasdaqTraderDownloadError):
+    def __init__(self, url: str, reason: object) -> None:
+        super().__init__(f"{url} could not be fetched: {reason}")
+        self.url = url
+
+
 class SnapshotExistsError(NasdaqTraderDownloadError):
     def __init__(self, directory: Path) -> None:
         super().__init__(f"snapshot directory already exists: {directory}")
@@ -80,6 +86,9 @@ class UrllibHttpClient:
                 return HttpResponse(
                     error.code, dict(error.headers.items()), error.read()
                 )
+        except (urllib.error.URLError, OSError) as error:
+            reason = getattr(error, "reason", error)
+            raise NetworkError(url, reason) from error
 
 
 @dataclass(frozen=True)

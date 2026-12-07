@@ -23,8 +23,12 @@ from screener.execution.screen_scan import (
 from screener.execution.screen_wiring import ScreenServices, default_services
 from screener.universe.nasdaq_trader import NasdaqTraderParseError
 from screener.universe.nasdaq_trader_download import (
+    DEFAULT_ROOT,
+    Clock,
+    HttpClient,
     NasdaqTraderDownloadError,
     UrllibHttpClient,
+    download_nasdaq_trader,
 )
 from screener.universe.snapshot_job import (
     SnapshotJobError,
@@ -223,9 +227,49 @@ def _run_universe_snapshot(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def make_download_nasdaq_trader_registrar(
+    client_factory: Callable[[], HttpClient], clock: Clock
+) -> Registrar:
+    """Registrar of ``data download-nasdaq-trader``; client and clock are injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "download-nasdaq-trader",
+            help="download the raw Nasdaq Trader symbol files",
+        )
+        parser.add_argument(
+            "--root",
+            type=Path,
+            default=DEFAULT_ROOT,
+            help=f"output root (default: {DEFAULT_ROOT})",
+        )
+        parser.set_defaults(
+            handler=lambda args: _run_download_nasdaq_trader(
+                args, client_factory, clock
+            )
+        )
+
+    return register
+
+
+def _run_download_nasdaq_trader(
+    args: argparse.Namespace,
+    client_factory: Callable[[], HttpClient],
+    clock: Clock,
+) -> int:
+    try:
+        directory = download_nasdaq_trader(client_factory(), clock, args.root)
+    except NasdaqTraderDownloadError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    print(directory)
+    return EXIT_OK
+
+
 DATA_REGISTRARS: list[Registrar] = [
     _register_snapshot_verify,
     _register_universe_snapshot,
+    make_download_nasdaq_trader_registrar(UrllibHttpClient, _utc_now),
 ]
 
 REGISTRARS: list[Registrar] = [
