@@ -244,6 +244,18 @@ def test_incomplete_stock_week_inside_window_fails_every_benchmark():
         c.passed is False and c.distance is None
         for c in out.rs_line.benchmarks.values()
     )
+    statuses = {name: c.status for name, c in out.rs_line.benchmarks.items()}
+    assert statuses == {"spy": "invalid", "sector": "invalid", "industry": "invalid"}
+    assert out.passed is False
+
+
+def test_incomplete_stock_week_with_etf_not_in_panel_stays_unavailable():
+    stock = rising()
+    stock[-10] = np.nan
+    out = run(default_panel(AAA=stock, XLK=None))
+    assert out.benchmarks["sector"].reason == NOT_IN_PANEL
+    assert out.rs_line.benchmarks["sector"].status == "unavailable"
+    assert out.rs_line.benchmarks["spy"].status == "invalid"
     assert out.passed is False
 
 

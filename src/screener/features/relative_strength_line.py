@@ -16,7 +16,9 @@ read, so appending later weeks gives the result for the new decision week.
 Status: ``ok``; ``unavailable`` (not supplied; fails only if mandatory);
 ``invalid`` (too few weeks, ``base_weeks`` outside 13..52 or longer than the
 series, or a NaN, infinite or non-positive close in the 52-week window). An
-unusable stock gives ``passed`` False and ``None`` numbers. Nothing is filled.
+unusable stock gives ``passed`` False and ``None`` numbers: every supplied
+benchmark is ``invalid``, a not-supplied one stays ``unavailable``, so no
+benchmark is ``ok`` when ``stock_valid`` is False. Nothing is filled.
 """
 
 from __future__ import annotations
@@ -113,7 +115,7 @@ def _compare(
     if not _usable(etf, base_weeks):
         return _empty(name, "invalid", mandatory)
     if not stock_ok:
-        return _empty(name, "ok", mandatory)
+        return _empty(name, "invalid", mandatory)
     ratio = stock / etf
     distance = _distance(ratio)
     slope = _slope(ratio, base_weeks)

@@ -218,7 +218,63 @@ def test_bad_stock_close_in_window_gives_no_numbers(bad):
     assert r.stock_valid is False
     assert r.passed is False
     for c in r.benchmarks.values():
-        assert (c.distance, c.slope, c.passed) == (None, None, False)
+        assert c.status == "invalid"
+        assert (c.distance, c.slope) == (None, None)
+        assert (c.distance_ok, c.slope_ok, c.bonus, c.passed) == (
+            False,
+            False,
+            False,
+            False,
+        )
+
+
+def _bad_stock(bad=np.nan):
+    stock = np.exp(0.01 * np.arange(N))
+    stock[-30] = bad  # inside the 52-week window
+    return stock
+
+
+@pytest.mark.parametrize("missing", ["spy", "sector", "industry"])
+@pytest.mark.parametrize("how", ["none", "absent"])
+def test_bad_stock_benchmark_not_supplied_stays_unavailable(missing, how):
+    benches = _benches()
+    if how == "none":
+        benches[missing] = None
+    else:
+        del benches[missing]
+    r = _run(_bad_stock(), benches)
+    assert r.benchmarks[missing].status == "unavailable"
+    others = {k for k in ("spy", "sector", "industry") if k != missing}
+    assert {r.benchmarks[k].status for k in others} == {"invalid"}
+    assert r.passed is False
+
+
+def test_bad_stock_unusable_etf_stays_invalid():
+    etf = _ones()
+    etf[-20] = np.nan  # ETF itself unusable inside the window
+    benches = _benches()
+    benches["sector"] = etf
+    r = _run(_bad_stock(), benches)
+    assert r.benchmarks["sector"].status == "invalid"
+    assert r.benchmarks["sector"].passed is False
+    assert r.passed is False
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, 0.0, -1.0])
+@pytest.mark.parametrize("base", [BASE, 52])
+@pytest.mark.parametrize(
+    "benches",
+    [
+        _benches(),
+        {"spy": _ones(), "sector": None},
+        {"spy": np.where(np.arange(N) == 40, np.nan, 1.0), "sector": _ones()},
+    ],
+    ids=["all_usable", "sector_none_industry_absent", "spy_unusable"],
+)
+def test_bad_stock_never_reports_ok(bad, base, benches):
+    r = _run(_bad_stock(bad), benches, base=base)
+    assert r.stock_valid is False
+    assert all(c.status != "ok" for c in r.benchmarks.values())
 
 
 def test_bad_value_outside_window_is_ignored():
