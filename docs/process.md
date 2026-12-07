@@ -25,9 +25,15 @@ State lives in the issue comments, not in the orchestrator's context.
 
 Lifecycle
 
-1. Pick the next issue: the lowest-numbered open issue without the label
-   `blocked`. Issues labelled `follow-up` are picked only when no other
-   open issue is left
+1. Pick the next issue, never one labelled `blocked`:
+   - first the lowest-numbered open issue labelled `mvp` whose dependencies
+     (named in its Constraints or Description) are all closed
+   - when no `mvp` issue is left, the lowest-numbered open issue. Issues
+     labelled `follow-up` are picked only when no other open issue is left
+
+   The label `mvp` marks the research MVP: the scanner on a real frozen
+   snapshot and a reproducible baseline backtest (handoff Phase 1-2 exit).
+   Only the user adds or removes it
 2. PM grooms it. An already well-formed issue gets a comment
    "grooming: no changes", the step is still run
 3. `git fetch`, check `main` equals `origin/main` (`git status -sb` shows no ahead/behind), then create the branch `task-N-<slug>` off `main`. If they differ, stop and ask the user
