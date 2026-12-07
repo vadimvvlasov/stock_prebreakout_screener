@@ -149,7 +149,10 @@ class TestNotebookFunctionality:
 
     def test_handles_insufficient_data(self, notebook_content: str) -> None:
         """WHEN notebook is checked THEN it handles insufficient data case."""
-        assert "insufficient" in notebook_content.lower() or "len(weekly_df) < 5" in notebook_content
+        assert (
+            "insufficient" in notebook_content.lower()
+            or "len(weekly_df) < 5" in notebook_content
+        )
 
     def test_annotates_swing_points(self, notebook_content: str) -> None:
         """WHEN notebook is checked THEN it annotates swing points."""

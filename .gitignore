@@ -11,3 +11,6 @@ notebooks/.marimo_cache/
 notebooks/**/*.pyc
 notebooks/__marimo__/
 notebooks/layouts/
+
+# Test coverage
+.coverage

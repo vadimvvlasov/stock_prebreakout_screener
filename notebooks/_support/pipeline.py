@@ -1,5 +1,12 @@
 """One screening run over daily bars, built only from the screener's features.
 
+PROTOTYPE, notebooks only. Steps 3 and 4 below stand in for tasks #45
+(mandatory filter pipeline) and #46 (candidate state machine), which are not
+in ``src/screener`` yet. Threshold texts in the check reasons ("needs >= 30%")
+are copies for display and can drift from the library. Once #45 and #46 land,
+replace steps 3 and 4 with calls to them and delete the local copies. Do not
+import this module from ``src`` or from any service.
+
 Notebooks 07 and 08 share this module so both show the same numbers:
 
 1. completed weekly bars (``_support.weekly``) and weekly ATR(14);
