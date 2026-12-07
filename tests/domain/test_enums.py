@@ -1,11 +1,14 @@
 import pytest
 
+import screener.domain.enums as enums_module
 from screener.domain import (
     AdjustmentMode,
     BarQuality,
     CandidateState,
+    CheckStatus,
     CorporateActionType,
     FetchOutcome,
+    MandatoryCheckId,
     PitLabel,
     TradeOutcome,
 )
@@ -38,6 +41,21 @@ EXPECTED_VALUES = [
             "SURVIVORSHIP_BIASED",
             "DATA_COVERAGE_INCOMPLETE",
             "GICS_HISTORICAL_UNAVAILABLE",
+        ],
+    ),
+    (CheckStatus, ["passed", "failed", "unknown", "not_applicable"]),
+    (
+        MandatoryCheckId,
+        [
+            "price_liquidity",
+            "prior_impulse",
+            "base_window",
+            "resistance",
+            "rising_lows",
+            "price_position",
+            "outperformance",
+            "rs_line",
+            "correction_resilience",
         ],
     ),
 ]
@@ -87,3 +105,15 @@ def test_enum_has_no_unknown_member(enum_cls):
 def test_corporate_action_type_bad_value_raises_value_error(bad):
     with pytest.raises(ValueError):
         CorporateActionType(bad)
+
+
+@pytest.mark.parametrize(
+    ("exported", "defined"),
+    [
+        (CheckStatus, enums_module.CheckStatus),
+        (MandatoryCheckId, enums_module.MandatoryCheckId),
+    ],
+    ids=["CheckStatus", "MandatoryCheckId"],
+)
+def test_domain_package_reexports_check_enum_from_enums_module(exported, defined):
+    assert exported is defined

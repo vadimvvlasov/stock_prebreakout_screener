@@ -239,22 +239,6 @@ def check(result, check_id):
     return next(c for c in result.checks if c.id == check_id)
 
 
-# --- enums --------------------------------------------------------------------
-
-
-def test_check_status_values_are_exactly_the_four_adr_016_statuses():
-    assert [s.value for s in CheckStatus] == [
-        "passed",
-        "failed",
-        "unknown",
-        "not_applicable",
-    ]
-
-
-def test_mandatory_check_id_values_are_the_nine_adr_016_ids_in_order():
-    assert [c.value for c in MandatoryCheckId] == ADR_016_IDS
-
-
 # --- passing stock ------------------------------------------------------------
 
 
