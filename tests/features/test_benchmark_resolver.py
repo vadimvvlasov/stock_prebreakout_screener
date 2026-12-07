@@ -51,7 +51,9 @@ def resolver(*class_rows, mapping=MAPPING, known=("Semiconductors", "Software"),
 
 
 def test_resolve_sector_and_industry_mapped_names_three_etfs():
-    r = resolver(("NVDA", "Information Technology", "Semiconductors", date(2000, 1, 1), None))
+    r = resolver(
+        ("NVDA", "Information Technology", "Semiconductors", date(2000, 1, 1), None)
+    )
     out = r.resolve("NVDA", DAY).benchmarks
     assert tuple(out) == BENCHMARK_NAMES
     assert out["spy"] == ResolvedBenchmark("spy", "SPY")
@@ -79,7 +81,9 @@ def test_resolve_industry_without_etf_unavailable_no_industry_etf():
 
 def test_resolve_sector_etf_not_yet_launched_not_valid_on_date():
     # XLC valid_from 2018-06-18: one day earlier it does not exist yet.
-    r = resolver(("META", "Communication Services", "Interactive", date(2000, 1, 1), None))
+    r = resolver(
+        ("META", "Communication Services", "Interactive", date(2000, 1, 1), None)
+    )
     before = r.resolve("META", date(2018, 6, 17)).benchmarks["sector"]
     on = r.resolve("META", date(2018, 6, 18)).benchmarks["sector"]
     assert before == ResolvedBenchmark(
@@ -109,7 +113,13 @@ def test_resolve_missing_classification_sector_and_industry_unavailable(
 def test_resolve_classification_valid_later_is_not_used():
     # Old row ends 2024-06-01, new row (Semiconductors) starts then.
     r = resolver(
-        ("AAA", "Information Technology", "Software", date(2000, 1, 1), date(2024, 6, 1)),
+        (
+            "AAA",
+            "Information Technology",
+            "Software",
+            date(2000, 1, 1),
+            date(2024, 6, 1),
+        ),
         ("AAA", "Information Technology", "Semiconductors", date(2024, 6, 1), None),
     )
     assert r.resolve("AAA", date(2024, 5, 31)).benchmarks["industry"].etf_ticker is None
@@ -127,7 +137,9 @@ def test_resolve_mapping_row_valid_later_is_not_used():
     )
     before = r.resolve("MSFT", date(2024, 2, 29)).benchmarks["industry"]
     assert (before.etf_ticker, before.reason) == (None, "not_valid_on_date")
-    assert r.resolve("MSFT", date(2024, 3, 1)).benchmarks["industry"].etf_ticker == "IGV"
+    assert (
+        r.resolve("MSFT", date(2024, 3, 1)).benchmarks["industry"].etf_ticker == "IGV"
+    )
 
 
 def test_resolve_same_etf_for_sector_and_industry_named_for_both():
