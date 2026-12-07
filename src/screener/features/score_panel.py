@@ -18,8 +18,9 @@ Three separate units:
 
 ``score_candidates_from_panel`` runs ``select_best_window_from_panel`` with
 that scorer and returns, per ticker, the chosen window with its inputs and
-``ScoreResult``. Frozen base boundaries are out of scope (#166): the live
-window as of the decision week is scored.
+``ScoreResult``. It always scores the live window as of the decision week,
+because it is the weekly snapshot source of #166. The per-day score on the
+frozen base boundaries is ``filters/candidate_score_panel.py`` (ADR-019).
 
 Caller errors raise ``ValueError``: a panel mode other than
 ``split_adjusted``, different ``snapshot_hash`` of the two panels, or a

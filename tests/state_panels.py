@@ -37,7 +37,10 @@ from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode
 from screener.features.base_freeze_panel import WeeklySnapshot
 from screener.features.base_windows import UNAVAILABLE
+from screener.features.best_window_panel import ScoredWindowRef
 from screener.features.resistance import Resistance
+from screener.features.score import ScoreInputs
+from screener.features.score_panel import PanelScores, TickerScore
 from screener.filters.mandatory_panel import WindowChecks
 from tests.filters.test_mandatory import (
     best,
@@ -181,19 +184,48 @@ PASSING_SNAPSHOT = (LEVEL, HH, LL, DURATION)
 NO_SNAPSHOT = (np.nan, np.nan, np.nan, UNAVAILABLE)
 
 
+def fake_ticker_score(ticker, snap, checks) -> TickerScore:
+    """``TickerScore`` matching a fake snapshot row and window checks.
+
+    Window: duration, HH and LL of the snapshot, start 0, depth 1 - LL / HH.
+    Inputs: resistance, rising lows and RS line of the checks, that depth;
+    every other field ``None``. No window when the duration is unavailable.
+    """
+    _, hh, ll, duration = snap
+    if duration == UNAVAILABLE:
+        return TickerScore(ticker, None, None, None)
+    window = ScoredWindowRef(duration, 0, hh, ll, 1.0 - ll / hh)
+    inputs = ScoreInputs(
+        resistance=checks.resistance,
+        rising_lows=checks.rising_lows,
+        rs_line=checks.rs_line,
+        base_depth=window.depth,
+    )
+    return TickerScore(ticker, window, inputs, None)
+
+
 class FakeWeekSource:
-    """``WeeklySnapshotSource`` + ``WindowChecksSource`` with per-ticker rules.
+    """``WeeklySnapshotSource`` + ``WindowChecksSource`` + ``WeeklyScoresSource``.
 
     ``snap(ticker, decision_date)`` -> (resistance, HH, LL, duration);
-    ``checks(ticker, decision_date)`` -> ``WindowChecks``. Records calls.
+    ``checks(ticker, decision_date)`` -> ``WindowChecks``;
+    ``score(ticker, decision_date)`` -> ``TickerScore`` (default
+    ``fake_ticker_score`` of the two). Records calls. ``scores`` returns no
+    best-window selection (``best`` ``None``): only ``tickers`` is read.
     """
 
-    def __init__(self, tickers, snap=None, checks=None):
+    def __init__(self, tickers, snap=None, checks=None, score=None):
         self.tickers = tuple(tickers)
         self.snap = snap or (lambda ticker, on: PASSING_SNAPSHOT)
         self.checks = checks or (lambda ticker, on: passing_checks())
+        self.score = score or (
+            lambda ticker, on: fake_ticker_score(
+                ticker, self.snap(ticker, on), self.checks(ticker, on)
+            )
+        )
         self.snapshot_calls: list[date] = []
         self.checks_calls: list[date] = []
+        self.scores_calls: list[date] = []
 
     def snapshot(self, decision_date):
         self.snapshot_calls.append(decision_date)
@@ -208,6 +240,13 @@ class FakeWeekSource:
     def window_checks(self, decision_date):
         self.checks_calls.append(decision_date)
         return tuple(self.checks(t, decision_date) for t in self.tickers)
+
+    def scores(self, decision_date):
+        self.scores_calls.append(decision_date)
+        return PanelScores(
+            best=None,
+            tickers=tuple(self.score(t, decision_date) for t in self.tickers),
+        )
 
 
 class RecordingOutperformance:
