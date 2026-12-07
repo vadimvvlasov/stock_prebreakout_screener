@@ -5,7 +5,7 @@ import pytest
 
 from screener.calendars.nyse import NyseCalendar
 from screener.calendars.protocol import CalendarRangeError, IsoWeek
-from screener.data.panel_loader import FIELDS, Panel
+from screener.data.panel_loader import FIELDS, VALID, Panel
 from screener.data.weekly_resampler import OffCalendarDateError, resample_weekly
 from screener.domain.enums import AdjustmentMode
 
@@ -26,6 +26,7 @@ def make_panel(rows: dict[str, dict[dt.date, tuple]], dates) -> Panel:
     return Panel(
         tickers=tickers,
         dates=tuple(dates),
+        quality=np.full(arrays["close"].shape, VALID, dtype=np.int8),
         mode=AdjustmentMode.RAW,
         snapshot_id="snap",
         snapshot_hash="hash",

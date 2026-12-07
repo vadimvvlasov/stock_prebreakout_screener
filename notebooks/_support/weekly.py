@@ -15,7 +15,7 @@ import pandas as pd
 
 from screener.calendars.nyse import NyseCalendar
 from screener.calendars.protocol import SUPPORTED_END, SUPPORTED_START
-from screener.data.panel_loader import FIELDS, Panel
+from screener.data.panel_loader import FIELDS, NO_BAR, VALID, Panel
 from screener.data.weekly_resampler import resample_weekly
 from screener.domain.enums import AdjustmentMode
 
@@ -42,9 +42,13 @@ def _panel(daily: pd.DataFrame) -> Panel:
         name: daily[column].to_numpy(dtype=float)[np.newaxis, :]
         for name, column in zip(FIELDS, COLUMNS, strict=True)
     }
+    # Notebook data has no per-bar quality source and the weekly resampler does not
+    # read quality; a cell is VALID only where a close exists, otherwise NO_BAR.
+    quality = np.where(np.isnan(arrays["close"]), NO_BAR, VALID).astype(np.int8)
     return Panel(
         tickers=(_TICKER,),
         dates=tuple(ts.date() for ts in daily.index),
+        quality=quality,
         mode=AdjustmentMode.SPLIT_ADJUSTED,
         snapshot_id="notebook",
         snapshot_hash="notebook",
