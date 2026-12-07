@@ -141,7 +141,11 @@ def test_concentration_top_shares():
 
 
 def test_concentration_without_positive_total_is_null():
-    t = _table(_closed("AAA", date(2024, 1, 3), date(2024, 1, 4), "stop", -1.0, -1.0, -1, -0.01))
+    t = _table(
+        _closed(
+            "AAA", date(2024, 1, 3), date(2024, 1, 4), "stop", -1.0, -1.0, -1, -0.01
+        )
+    )
     m = compute_backtest_metrics(t, CAL)
     assert m.concentration["top1_share"] is None
     assert m.concentration["top5_share"] is None
@@ -196,7 +200,11 @@ def test_no_closed_trades_gives_null_statistics():
 
 
 def test_single_closed_trade():
-    t = _table(_closed("AAA", date(2024, 1, 3), date(2024, 1, 5), "target", 2.0, 2.1, 4.0, 0.04))
+    t = _table(
+        _closed(
+            "AAA", date(2024, 1, 3), date(2024, 1, 5), "target", 2.0, 2.1, 4.0, 0.04
+        )
+    )
     m = compute_backtest_metrics(t, CAL)
     assert m.rates["target_rate"] == 1.0
     assert m.r_stats["net_r_median"] == 2.0
@@ -217,7 +225,9 @@ def test_all_losers_have_zero_target_rate_and_null_concentration():
 
 @pytest.mark.parametrize("column", ["net_r", "exit_date"])
 def test_closed_row_with_null_required_value_raises(column):
-    row = _closed("AAA", date(2024, 1, 3), date(2024, 1, 5), "target", 2.0, 2.1, 4.0, 0.04)
+    row = _closed(
+        "AAA", date(2024, 1, 3), date(2024, 1, 5), "target", 2.0, 2.1, 4.0, 0.04
+    )
     row[column] = None
     with pytest.raises(MetricsInputError, match=column):
         compute_backtest_metrics(_table(row), CAL)

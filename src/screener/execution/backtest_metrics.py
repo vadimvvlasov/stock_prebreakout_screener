@@ -165,8 +165,7 @@ def exposure(closed: pd.DataFrame, calendar: TradingCalendar) -> float | None:
     if not sessions:
         return None
     busy = sum(
-        any(e <= s <= x for e, x in zip(entries, exits, strict=True))
-        for s in sessions
+        any(e <= s <= x for e, x in zip(entries, exits, strict=True)) for s in sessions
     )
     return busy / len(sessions)
 
@@ -188,8 +187,10 @@ def _mfe_mae(closed: pd.DataFrame) -> dict[str, Any]:
 
 
 def _concentration(closed: pd.DataFrame) -> dict[str, Any]:
-    by_ticker = closed.groupby("ticker")["net_r"].sum().sort_values(
-        ascending=False, kind="stable"
+    by_ticker = (
+        closed.groupby("ticker")["net_r"]
+        .sum()
+        .sort_values(ascending=False, kind="stable")
     )
     base = float(by_ticker[by_ticker > 0].sum())
     out: dict[str, Any] = {
