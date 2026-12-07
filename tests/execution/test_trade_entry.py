@@ -6,6 +6,7 @@ exact in binary floating point (multiples of 0.25).
 """
 
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -349,3 +350,41 @@ def test_vectorized_result_matches_per_signal_results():
     ]
     for i, entry_open in enumerate(opens):
         np.testing.assert_equal(result.target[i], _one(entry_open)["target"])
+
+
+def test_every_status_element_is_an_entry_status_member():
+    # one signal per status, in ADR-020 order of checks
+    result = compute_trade_entries(
+        np.full(5, SIGNAL_CLOSE),
+        np.array([np.nan, 100.0, 100.0, 100.0, 100.0]),
+        np.full(5, ATR),
+        np.array([103.5, np.nan, 95.75, 108.25, 103.5]),
+    )
+    assert [type(s) for s in result.status] == [EntryStatus] * 5
+    assert [s.value for s in result.status] == [
+        "invalid_levels",
+        "entry_unavailable",
+        "gap_through_stop",
+        "risk_too_large",
+        "entered",
+    ]
+
+
+def test_extreme_finite_inputs_do_not_warn():
+    # stop = 1e308 - 1e308 = 0 -> invalid; second: cap 1e308 * 4 and
+    # target 1.7e308 + 10 * R overflow to inf without raising a warning
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = compute_trade_entries(
+            np.array([1e308, 1e308]),
+            np.array([1e308, 100.0]),
+            np.array([1e308, 4.0]),
+            np.array([1e308, 1.7e308]),
+            target_r=10.0,
+            max_risk_atr=1e308,
+        )
+    assert list(result.status) == [
+        EntryStatus.INVALID_LEVELS,
+        EntryStatus.ENTERED,
+    ]
+    assert result.target[1] == np.inf

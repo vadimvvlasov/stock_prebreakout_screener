@@ -119,6 +119,30 @@ def compute_trade_entries(
     _validate_params(stop_atr=stop_atr, target_r=target_r, max_risk_atr=max_risk_atr)
 
     n = signal_close.shape[0]
+    with np.errstate(over="ignore", invalid="ignore"):
+        return _compute(
+            signal_close,
+            resistance,
+            weekly_atr,
+            entry_open,
+            n,
+            stop_atr=stop_atr,
+            target_r=target_r,
+            max_risk_atr=max_risk_atr,
+        )
+
+
+def _compute(
+    signal_close: np.ndarray,
+    resistance: np.ndarray,
+    weekly_atr: np.ndarray,
+    entry_open: np.ndarray,
+    n: int,
+    *,
+    stop_atr: float,
+    target_r: float,
+    max_risk_atr: float,
+) -> TradeEntries:
     levels_known = _positive(resistance) & _positive(weekly_atr)
     stop = np.full(n, np.nan, dtype=np.float64)
     np.subtract(resistance, stop_atr * weekly_atr, out=stop, where=levels_known)
@@ -137,7 +161,9 @@ def compute_trade_entries(
     target = np.full(n, np.nan, dtype=np.float64)
     np.add(entry, target_r * risk, out=target, where=within_cap)
 
-    status = np.full(n, EntryStatus.ENTERED, dtype=object)
+    # np.full would coerce a StrEnum to plain str; fill element-wise instead.
+    status = np.empty(n, dtype=object)
+    status[:] = [EntryStatus.ENTERED] * n
     status[above_stop & ~within_cap] = EntryStatus.RISK_TOO_LARGE
     status[candidate & ~above_stop] = EntryStatus.GAP_THROUGH_STOP
     status[levels_ok & ~open_ok] = EntryStatus.ENTRY_UNAVAILABLE
