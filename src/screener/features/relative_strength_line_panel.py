@@ -34,6 +34,7 @@ from screener.features.benchmark_resolver import (
     ReasonSource,
     ResolvedBenchmark,
 )
+from screener.features.panel_weeks import weeks_until
 from screener.features.relative_strength_line import (
     SLOPE_TOLERANCE,
     FloatArray,
@@ -79,11 +80,6 @@ def _check_panel(weekly: WeeklyPanel, ticker: str) -> int:
     return weekly.tickers.index(ticker)
 
 
-def _weeks_until(weekly: WeeklyPanel, decision_date: dt.date) -> int:
-    """Number of leading panel weeks with ``week_end <= decision_date``."""
-    return sum(1 for end in weekly.week_end if end <= decision_date)
-
-
 def _closes(weekly: WeeklyPanel, row: int, n: int) -> FloatArray:
     close = np.asarray(weekly.close[row, :n], dtype=np.float64)
     complete = np.asarray(weekly.complete[row, :n], dtype=bool)
@@ -102,7 +98,7 @@ def relative_strength_line_from_panel(
     """RS line of ``ticker`` against SPY, sector and industry ETF on a date."""
     row = _check_panel(weekly, ticker)
     resolution = resolver.resolve(ticker, decision_date)
-    n = _weeks_until(weekly, decision_date)
+    n = weeks_until(weekly, decision_date)
     decision_week = weekly.weeks[n - 1] if n else None
 
     benchmarks: dict[str, ResolvedBenchmark] = {}

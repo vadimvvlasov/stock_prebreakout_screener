@@ -56,6 +56,7 @@ from screener.features.best_window_panel import (
     ScoredWindowRef,
     select_best_window_from_panel,
 )
+from screener.features.panel_weeks import weeks_until
 from screener.features.price_position import price_position
 from screener.features.pullback_depth import pullback_depth_contraction
 from screener.features.relative_strength_line_panel import (
@@ -135,10 +136,6 @@ class DecisionWeekFeatures:
         return self.n_weeks - 1
 
 
-def _weeks_until(weekly: WeeklyPanel, decision_date: dt.date) -> int:
-    return sum(1 for end in weekly.week_end if end <= decision_date)
-
-
 def _cut(weekly: WeeklyPanel, values: np.ndarray, n: int) -> FloatArray:
     """First ``n`` weeks of a field; incomplete ticker-weeks become ``NaN``."""
     field = np.asarray(values[:, :n], dtype=np.float64)
@@ -161,7 +158,7 @@ def decision_week_features(
     weekly: WeeklyPanel, daily: Panel, decision_date: dt.date
 ) -> DecisionWeekFeatures:
     """Swing points, weekly ATR and daily close as of ``decision_date``."""
-    n = _weeks_until(weekly, decision_date)
+    n = weeks_until(weekly, decision_date)
     high = _cut(weekly, weekly.high, n)
     low = _cut(weekly, weekly.low, n)
     close = _cut(weekly, weekly.close, n)
