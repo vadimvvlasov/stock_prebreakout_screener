@@ -20,8 +20,6 @@ app = marimo.App(width="full")
 @app.cell
 def _():
     """Import required modules."""
-    from datetime import date, timedelta
-
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
@@ -42,7 +40,13 @@ def _():
         MOVING_AVERAGE,
         finish_figure,
     )
-    from _support.ui import data_table, header, with_data_label
+    from _support.ui import (
+        as_of_picker,
+        data_table,
+        header,
+        history_start,
+        with_data_label,
+    )
 
     from screener.features.base_windows import enumerate_base_windows
     from screener.features.trend_ma import sma
@@ -56,7 +60,7 @@ def _():
         GRID_ALPHA,
         HIGHLIGHT,
         MOVING_AVERAGE,
-        date,
+        as_of_picker,
         draw_candles,
         enumerate_base_windows,
         finish_figure,
@@ -64,13 +68,13 @@ def _():
         format_price_axes,
         get_demo_ticker_suggestions,
         header,
+        history_start,
         load_ticker_data,
         mo,
         np,
         pd,
         plt,
         sma,
-        timedelta,
         validate_ticker,
         with_data_label,
     )
@@ -97,30 +101,58 @@ def _(header):
         one (ADR-013), so its choice can differ.
 
         The lower panel shows the depth of every window length; bars below
-        the 25% line are eligible.
+        the depth limit are eligible.
+
+        **Controls.** *As of* replays the screen on a past day: no bar after
+        it is read. The window range and depth limit default to the spec
+        values (13–52 weeks, 25%); other values are for exploration only and
+        are not what the screener uses.
         """,
     )
 
 
 @app.cell
-def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
-    """Create ticker input widget."""
+def _(DEFAULT_DEMO_TICKER, as_of_picker, get_demo_ticker_suggestions, mo):
+    """Ticker, as-of date, window range and depth limit."""
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
         label="Ticker symbol",
     )
+    as_of_input = as_of_picker()
+    weeks_input = mo.ui.range_slider(
+        start=8,
+        stop=78,
+        value=[13, 52],
+        show_value=True,
+        label="Window length, weeks (spec 13–52)",
+    )
+    depth_input = mo.ui.slider(
+        start=10,
+        stop=40,
+        value=25,
+        show_value=True,
+        label="Max depth, % (spec 25)",
+    )
 
-    ticker_input  # noqa: B018
-    return (ticker_input,)
+    mo.hstack(
+        [ticker_input, as_of_input, weeks_input, depth_input],
+        justify="start",
+        gap=2,
+        wrap=True,
+    )
+    return as_of_input, depth_input, ticker_input, weeks_input
 
 
 @app.cell
-def _(ticker_input, validate_ticker):
-    """Validate ticker input."""
+def _(as_of_input, depth_input, ticker_input, validate_ticker, weeks_input):
+    """Validate ticker input and read the controls."""
     ticker = ticker_input.value.strip().upper()
     validation_error = validate_ticker(ticker)
-    return ticker, validation_error
+    as_of = as_of_input.value
+    min_weeks, max_weeks = (int(w) for w in weeks_input.value)
+    max_depth = depth_input.value / 100
+    return as_of, max_depth, max_weeks, min_weeks, ticker, validation_error
 
 
 @app.cell
@@ -133,20 +165,18 @@ def _(mo, validation_error):
 
 
 @app.cell
-def _(date, load_ticker_data, ticker, timedelta, validation_error):
+def _(as_of, history_start, load_ticker_data, ticker, validation_error):
     """Load ticker data with synthetic fallback."""
     if validation_error:
         df = None
         is_synthetic = False
     else:
-        # Two years of daily bars
-        end_date = date.today()
-        start_date = end_date - timedelta(days=2 * 365)
-
+        # Two years of daily bars up to the as-of day; the longest window
+        # (78 weeks) still fits
         df = load_ticker_data(
             ticker=ticker,
-            start_date=start_date,
-            end_date=end_date,
+            start_date=history_start(as_of, 2),
+            end_date=as_of,
         )
 
         is_synthetic = df.attrs.get("synthetic", False) if df is not None else False
@@ -167,7 +197,15 @@ def _(df, validation_error):
 
 
 @app.cell
-def _(enumerate_base_windows, np, validation_error, weekly_df):
+def _(
+    enumerate_base_windows,
+    max_depth,
+    max_weeks,
+    min_weeks,
+    np,
+    validation_error,
+    weekly_df,
+):
     """Enumerate base windows and pick the longest eligible one."""
     if validation_error or weekly_df is None or weekly_df.empty:
         base_windows = None
@@ -177,9 +215,9 @@ def _(enumerate_base_windows, np, validation_error, weekly_df):
         base_windows = enumerate_base_windows(
             weekly_df["High"].values.reshape(1, -1),
             weekly_df["Low"].values.reshape(1, -1),
-            min_weeks=13,
-            max_weeks=52,
-            max_depth=0.25,
+            min_weeks=min_weeks,
+            max_weeks=max_weeks,
+            max_depth=max_depth,
         )
         # Lengths ascend, so the last eligible window is the longest
         _eligible = np.where(base_windows.eligible[0, :])[0]
@@ -198,12 +236,12 @@ def _(sma, validation_error, weekly_df):
 
 
 @app.cell
-def _(mo, validation_error, weekly_df):
+def _(min_weeks, mo, validation_error, weekly_df):
     """Check for insufficient data."""
     _msg = None
-    if not validation_error and (weekly_df is None or len(weekly_df) < 13):
+    if not validation_error and (weekly_df is None or len(weekly_df) < min_weeks):
         _msg = mo.callout(
-            "Insufficient data for base detection (need at least 13 weeks)",
+            f"Insufficient data for base detection (need at least {min_weeks} weeks)",
             kind="warn",
         )
     _msg  # noqa: B018
@@ -217,6 +255,7 @@ def _(
     GRID_ALPHA,
     HIGHLIGHT,
     MOVING_AVERAGE,
+    as_of,
     base_windows,
     draw_candles,
     finish_figure,
@@ -224,6 +263,9 @@ def _(
     format_price_axes,
     is_synthetic,
     ma_30w,
+    max_depth,
+    max_weeks,
+    min_weeks,
     np,
     plt,
     selected_base_idx,
@@ -237,7 +279,7 @@ def _(
     if (
         not validation_error
         and weekly_df is not None
-        and len(weekly_df) >= 13
+        and len(weekly_df) >= min_weeks
         and base_windows is not None
         and ma_30w is not None
     ):
@@ -286,7 +328,10 @@ def _(
 
         format_price_axes(_ax, weekly_df, first_visible(_n, _start))
         _ax.set_ylabel("Price ($)")
-        _ax.set_title(f"{ticker} — base detection (13–52 weeks, max depth 25%)")
+        _ax.set_title(
+            f"{ticker} — base detection ({min_weeks}–{max_weeks} weeks, "
+            f"max depth {max_depth:.0%}), as of {as_of:%Y-%m-%d}"
+        )
         _ax.legend(loc="upper left")
 
         # Depth of every window length; eligible ones in the base colour
@@ -302,11 +347,11 @@ def _(
                 _colors,
             )
         _depth_ax.bar(_lengths, _depths, color=_colors, width=0.8)
-        _depth_ax.axhline(25, color="black", linewidth=1, linestyle=":")
+        _depth_ax.axhline(max_depth * 100, color="black", linewidth=1, linestyle=":")
         _depth_ax.text(
             1.0,
-            25,
-            " 25% limit",
+            max_depth * 100,
+            f" {max_depth:.0%} limit",
             transform=_depth_ax.get_yaxis_transform(),
             va="center",
             ha="left",
@@ -332,6 +377,9 @@ def _(
     base_windows,
     data_table,
     is_synthetic,
+    max_depth,
+    max_weeks,
+    min_weeks,
     mo,
     pd,
     selected_base_idx,
@@ -344,7 +392,7 @@ def _(
     if (
         not validation_error
         and weekly_df is not None
-        and len(weekly_df) >= 13
+        and len(weekly_df) >= min_weeks
         and base_windows is not None
     ):
         _eligible = base_windows.eligible[0, :]
@@ -352,16 +400,16 @@ def _(
         ## Base Detection Statistics
 
         - **Weeks analyzed**: {len(weekly_df)}
-        - **Window lengths tested**: {len(base_windows.lengths)} (13–52 weeks)
+        - **Window lengths tested**: {len(base_windows.lengths)} ({min_weeks}–{max_weeks} weeks)
         - **Valid windows**: {int(base_windows.valid[0, :].sum())}
-        - **Eligible bases** (depth ≤ 25%): {int(_eligible.sum())}
+        - **Eligible bases** (depth ≤ {max_depth:.0%}): {int(_eligible.sum())}
         """
         _parts = [mo.md(_summary)]
 
         if selected_base_idx is None:
             _parts.append(
                 mo.callout(
-                    "No eligible base: every window is deeper than 25%, "
+                    f"No eligible base: every window is deeper than {max_depth:.0%}, "
                     "or the price history is too short.",
                     kind="info",
                 )

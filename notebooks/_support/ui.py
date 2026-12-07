@@ -6,6 +6,7 @@ so mock data is never shown as if it were real.
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Iterable
 
 import marimo as mo
@@ -15,6 +16,27 @@ SYNTHETIC_TEXT = (
     "**Synthetic data.** No real market data for this ticker, so the "
     "prices below are generated. Shapes and numbers are illustrative only."
 )
+
+
+# Earliest as-of date offered: every demo ticker but TSLA has data from 2000,
+# and the screener needs several years of history before the decision week.
+EARLIEST_AS_OF = dt.date(2005, 1, 3)
+
+
+def as_of_picker(value: dt.date | None = None) -> object:
+    """Date input for the decision day; bars after it are never read."""
+    today = dt.date.today()
+    return mo.ui.date(
+        start=EARLIEST_AS_OF,
+        stop=today,
+        value=value or today,
+        label="As of",
+    )
+
+
+def history_start(as_of: dt.date, years: int) -> dt.date:
+    """First day of a ``years``-long history that ends on ``as_of``."""
+    return as_of - dt.timedelta(days=round(years * 365.25))
 
 
 def synthetic_banner() -> object:

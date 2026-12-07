@@ -22,8 +22,6 @@ app = marimo.App(width="full")
 @app.cell
 def _():
     """Import required modules."""
-    from datetime import date, timedelta
-
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
@@ -46,7 +44,7 @@ def _():
         RESISTANCE,
         finish_figure,
     )
-    from _support.ui import header, with_data_label
+    from _support.ui import as_of_picker, header, history_start, with_data_label
 
     from screener.features.relative_strength_line import relative_strength_line
 
@@ -61,19 +59,19 @@ def _():
         MOVING_AVERAGE,
         MUTED,
         RESISTANCE,
-        date,
+        as_of_picker,
         draw_candles,
         finish_figure,
         first_visible,
         format_price_axes,
         get_demo_ticker_suggestions,
         header,
+        history_start,
         load_ticker_data,
         mo,
         np,
         plt,
         relative_strength_line,
-        timedelta,
         validate_ticker,
         with_data_label,
     )
@@ -100,21 +98,24 @@ def _(header):
 
         The base length is not detected here: set it with the slider. The
         full screener (notebook 07) uses the length of its chosen base.
+
+        *As of* replays the analysis on a past day: no bar after it is read.
         """,
     )
 
 
 @app.cell
-def _(DEFAULT_DEMO_TICKER, get_demo_ticker_suggestions, mo):
-    """Create ticker input widget."""
+def _(DEFAULT_DEMO_TICKER, as_of_picker, get_demo_ticker_suggestions, mo):
+    """Ticker and as-of date."""
     ticker_input = mo.ui.text(
         value=DEFAULT_DEMO_TICKER,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
         label="Ticker symbol",
     )
+    as_of_input = as_of_picker()
 
-    ticker_input  # noqa: B018
-    return (ticker_input,)
+    mo.hstack([ticker_input, as_of_input], justify="start", gap=2)
+    return as_of_input, ticker_input
 
 
 @app.cell
@@ -139,13 +140,20 @@ def _(BENCHMARK_TICKERS, DEFAULT_BENCHMARK, mo):
 
 
 @app.cell
-def _(base_weeks_slider, benchmark_dropdown, ticker_input, validate_ticker):
+def _(
+    as_of_input,
+    base_weeks_slider,
+    benchmark_dropdown,
+    ticker_input,
+    validate_ticker,
+):
     """Validate ticker input and get parameters."""
     ticker = ticker_input.value.strip().upper()
     validation_error = validate_ticker(ticker)
     benchmark = benchmark_dropdown.value
     base_weeks = base_weeks_slider.value
-    return base_weeks, benchmark, ticker, validation_error
+    as_of = as_of_input.value
+    return as_of, base_weeks, benchmark, ticker, validation_error
 
 
 @app.cell
@@ -158,7 +166,7 @@ def _(mo, validation_error):
 
 
 @app.cell
-def _(benchmark, date, load_ticker_data, ticker, timedelta, validation_error):
+def _(as_of, benchmark, history_start, load_ticker_data, ticker, validation_error):
     """Load ticker and benchmark data with synthetic fallback."""
     if validation_error:
         ticker_df = None
@@ -166,8 +174,8 @@ def _(benchmark, date, load_ticker_data, ticker, timedelta, validation_error):
         is_synthetic = False
     else:
         # Three years: the 52-week window plus two years on the chart
-        end_date = date.today()
-        start_date = end_date - timedelta(days=3 * 365)
+        start_date = history_start(as_of, 3)
+        end_date = as_of
 
         ticker_df = load_ticker_data(ticker, start_date, end_date)
         benchmark_df = load_ticker_data(benchmark, start_date, end_date)
@@ -263,6 +271,7 @@ def _(
     MOVING_AVERAGE,
     MUTED,
     RESISTANCE,
+    as_of,
     base_weeks,
     benchmark,
     draw_candles,
@@ -348,7 +357,7 @@ def _(
         _shown = _rs[_first:]
         _ax_rs.set_ylim(np.nanmin(_shown) * 0.95, np.nanmax(_shown) * 1.05)
         _ax_rs.set_ylabel(f"{ticker} / {benchmark}")
-        _ax_rs.set_title(f"RS line: {ticker} vs {benchmark}")
+        _ax_rs.set_title(f"RS line: {ticker} vs {benchmark}, as of {as_of:%Y-%m-%d}")
         _ax_rs.grid(True, alpha=GRID_ALPHA)
         _ax_rs.legend(loc="upper left")
 
