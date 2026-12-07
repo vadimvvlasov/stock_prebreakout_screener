@@ -34,7 +34,7 @@
 
 ## Domain rules
 
-- No look-ahead: a result for date t is identical when later data is appended
+- No look-ahead: a result for date t is identical when later data is appended (helper: `tests/lookahead.py`)
 - No silent gap filling: missing values stay `NaN`, never interpolated
 - Unknown or invalid input fails the check, it does not pass
 
