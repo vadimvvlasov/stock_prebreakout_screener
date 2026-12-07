@@ -30,8 +30,17 @@ from screener.data.ingest_corporate_actions import (
     RawDirectoryError,
     ingest_directory,
 )
+from screener.data.quality_report_calendar import read_calendar_source
+from screener.data.snapshot_freeze import (
+    BuildDirScanner,
+    SnapshotError,
+    SnapshotMetadata,
+    SourceUrl,
+    freeze,
+)
 from screener.data.snapshot_verify import SnapshotVerifyError, verify
 from screener.data.yfinance_adapter import FetchFunction, yfinance_fetch
+from screener.domain.enums import AdjustmentMode
 from screener.execution.screen_scan import (
     ScreenError,
     format_header,
@@ -399,6 +408,86 @@ def _run_ingest_corporate_actions(args: argparse.Namespace, clock: Clock) -> int
     return EXIT_FAILED if result.failed else EXIT_OK
 
 
+def _source_url(text: str) -> SourceUrl:
+    url, separator, retrieved_at = text.rpartition("=")
+    if not separator or not url.strip() or not retrieved_at.strip():
+        raise argparse.ArgumentTypeError(f"expected URL=RETRIEVED_AT, got {text!r}")
+    return SourceUrl(url, retrieved_at)
+
+
+def make_snapshot_freeze_registrar(clock: Clock) -> Registrar:
+    """Registrar of ``data snapshot-freeze``; the clock is injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "snapshot-freeze",
+            help="freeze a build directory into an immutable snapshot",
+        )
+        parser.add_argument("build_dir", type=Path, help="build directory to freeze")
+        parser.add_argument(
+            "--data-dir",
+            type=Path,
+            default=Path("data"),
+            help="data directory (default: data); snapshots go to <data-dir>/snapshots",
+        )
+        parser.add_argument(
+            "--snapshots-root", type=Path, help="override the snapshots root"
+        )
+        parser.add_argument("--provider-name", required=True, help="data provider name")
+        parser.add_argument(
+            "--provider-version", required=True, help="data provider version"
+        )
+        parser.add_argument(
+            "--universe-snapshot-id", required=True, help="universe snapshot id"
+        )
+        parser.add_argument(
+            "--normalization-version", required=True, help="normalization version"
+        )
+        parser.add_argument(
+            "--adjustment-mode",
+            required=True,
+            action="append",
+            type=AdjustmentMode,
+            choices=list(AdjustmentMode),
+            help="adjustment mode of the data (repeatable, order kept)",
+        )
+        parser.add_argument(
+            "--source-url",
+            action="append",
+            type=_source_url,
+            default=[],
+            metavar="URL=RETRIEVED_AT",
+            help="source URL and retrieval time (repeatable, optional)",
+        )
+        parser.set_defaults(handler=lambda args: _run_snapshot_freeze(args, clock))
+
+    return register
+
+
+def _run_snapshot_freeze(args: argparse.Namespace, clock: Clock) -> int:
+    root = args.snapshots_root or args.data_dir / "snapshots"
+    try:
+        BuildDirScanner().scan(args.build_dir)
+        metadata = SnapshotMetadata(
+            provider_name=args.provider_name,
+            provider_version=args.provider_version,
+            source_urls=args.source_url,
+            universe_snapshot_id=args.universe_snapshot_id,
+            adjustment_modes=args.adjustment_mode,
+            calendar_source=read_calendar_source(args.build_dir),
+            normalization_version=args.normalization_version,
+        )
+        snapshot = freeze(args.build_dir, root, metadata, clock)
+    except SnapshotError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except KeyboardInterrupt:
+        print("interrupted; no snapshot was created", file=sys.stderr)
+        return EXIT_INTERRUPTED
+    print(snapshot.name)
+    return EXIT_OK
+
+
 def _format_counts(result) -> str:
     return (
         f"ok={result.ok} failed={result.failed} skipped={result.skipped} "
@@ -412,6 +501,7 @@ DATA_REGISTRARS: list[Registrar] = [
     make_download_nasdaq_trader_registrar(UrllibHttpClient, _utc_now),
     make_fetch_history_registrar(yfinance_fetch, time.sleep, _utc_now),
     make_ingest_corporate_actions_registrar(_utc_now),
+    make_snapshot_freeze_registrar(_utc_now),
 ]
 
 REGISTRARS: list[Registrar] = [
