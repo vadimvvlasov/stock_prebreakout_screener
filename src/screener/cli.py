@@ -13,6 +13,14 @@ from pathlib import Path
 
 import screener
 from screener.data.snapshot_verify import SnapshotVerifyError, verify
+from screener.execution.screen_scan import (
+    ScreenError,
+    format_header,
+    format_lines,
+    screen_snapshot,
+    write_screen,
+)
+from screener.execution.screen_wiring import ScreenServices, default_services
 from screener.universe.nasdaq_trader import NasdaqTraderParseError
 from screener.universe.nasdaq_trader_download import (
     NasdaqTraderDownloadError,
@@ -104,8 +112,70 @@ def _run_snapshot_verify(args: argparse.Namespace) -> int:
     return EXIT_FAILED
 
 
-def _register_screen(subparsers) -> None:
-    _register_placeholder_group(subparsers, "screen", "Run the screener")
+def make_screen_run_registrar(services_factory: Callable[[], ScreenServices]):
+    """Registrar of ``screen run``; the services (lookups, engine) are injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "run",
+            help="screen the latest completed session of a frozen snapshot",
+        )
+        parser.add_argument("--snapshot", required=True, help="snapshot id")
+        parser.add_argument(
+            "--snapshots-root",
+            type=Path,
+            default=Path("data/snapshots"),
+            help="snapshots directory (default: data/snapshots)",
+        )
+        parser.add_argument(
+            "--output-dir",
+            type=Path,
+            help="output directory (default: data/screens/<snapshot_id>)",
+        )
+        parser.set_defaults(
+            handler=lambda args: _run_screen_run(args, services_factory)
+        )
+
+    return register
+
+
+def _run_screen_run(
+    args: argparse.Namespace, services_factory: Callable[[], ScreenServices]
+) -> int:
+    snapshot_id: str = args.snapshot
+    if Path(snapshot_id).name != snapshot_id or snapshot_id in ("", ".", ".."):
+        print(f"error: invalid snapshot id {snapshot_id!r}", file=sys.stderr)
+        return EXIT_FAILED
+    output_dir = args.output_dir or Path("data/screens") / snapshot_id
+    try:
+        result = screen_snapshot(args.snapshots_root / snapshot_id, services_factory())
+        write_screen(result, output_dir)
+    except ScreenError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    print(format_header(result))
+    for line in format_lines(result):
+        print(line)
+    return EXIT_OK
+
+
+def make_screen_registrar(registrars: Sequence[Registrar]) -> Registrar:
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "screen",
+            help="Run the screener",
+            description="Run the screener.",
+        )
+        parser.set_defaults(handler=lambda args, p=parser: _print_help(p))
+        commands = parser.add_subparsers(dest="screen_command", metavar="<command>")
+        for register_command in registrars:
+            register_command(commands)
+
+    return register
+
+
+SCREEN_REGISTRARS: list[Registrar] = [make_screen_run_registrar(default_services)]
+_register_screen = make_screen_registrar(SCREEN_REGISTRARS)
 
 
 def _register_backtest(subparsers) -> None:

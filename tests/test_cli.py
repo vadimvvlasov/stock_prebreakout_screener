@@ -35,7 +35,7 @@ def test_help_flag_lists_all_commands_and_exits_zero(capsys):
         assert command in captured.out
 
 
-@pytest.mark.parametrize("group", ["screen", "backtest"])
+@pytest.mark.parametrize("group", ["backtest"])
 def test_group_without_subcommand_prints_help_and_returns_zero(group, capsys):
     code = main([group])
 
@@ -45,7 +45,7 @@ def test_group_without_subcommand_prints_help_and_returns_zero(group, capsys):
     assert "No commands exist yet" in out
 
 
-@pytest.mark.parametrize("group", ["screen", "backtest"])
+@pytest.mark.parametrize("group", ["backtest"])
 def test_group_help_flag_prints_help_and_exits_zero(group, capsys):
     code, captured = run_expecting_exit([group, "--help"], capsys)
 
