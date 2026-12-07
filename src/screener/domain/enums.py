@@ -35,6 +35,16 @@ class TradeOutcome(StrEnum):
     TIME_EXIT = "time_exit"
 
 
+class EntryStatus(StrEnum):
+    """Outcome of turning a confirmed signal into a trade entry (ADR-020)."""
+
+    ENTERED = "entered"
+    GAP_THROUGH_STOP = "gap_through_stop"
+    RISK_TOO_LARGE = "risk_too_large"
+    ENTRY_UNAVAILABLE = "entry_unavailable"
+    INVALID_LEVELS = "invalid_levels"
+
+
 class PitLabel(StrEnum):
     """Point-in-time data labels. Declaration order is the canonical order."""
 

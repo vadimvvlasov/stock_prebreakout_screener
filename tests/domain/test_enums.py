@@ -7,6 +7,7 @@ from screener.domain import (
     CandidateState,
     CheckStatus,
     CorporateActionType,
+    EntryStatus,
     FetchOutcome,
     MandatoryCheckId,
     PitLabel,
@@ -33,6 +34,16 @@ EXPECTED_VALUES = [
     (FetchOutcome, ["ok", "failed"]),
     (CandidateState, ["pre_breakout", "breakout_watch", "confirmed_breakout"]),
     (TradeOutcome, ["target", "stop", "time_exit"]),
+    (
+        EntryStatus,
+        [
+            "entered",
+            "gap_through_stop",
+            "risk_too_large",
+            "entry_unavailable",
+            "invalid_levels",
+        ],
+    ),
     (
         PitLabel,
         [
@@ -112,8 +123,9 @@ def test_corporate_action_type_bad_value_raises_value_error(bad):
     [
         (CheckStatus, enums_module.CheckStatus),
         (MandatoryCheckId, enums_module.MandatoryCheckId),
+        (EntryStatus, enums_module.EntryStatus),
     ],
-    ids=["CheckStatus", "MandatoryCheckId"],
+    ids=["CheckStatus", "MandatoryCheckId", "EntryStatus"],
 )
 def test_domain_package_reexports_check_enum_from_enums_module(exported, defined):
     assert exported is defined
