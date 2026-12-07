@@ -19,6 +19,10 @@ def _(mo):
 
         The same screener run as notebook 07, for several tickers at once.
 
+        All tickers are screened on the same *as of* day; no later bar is read.
+        Pick a past day on which one of the demo tickers was a candidate, or
+        set the date yourself.
+
         Candidates (all nine mandatory checks passed) come first. Within each
         group, tickers are ordered by quality score. A state or score is not a buy
         recommendation and not a probability of success.
@@ -29,8 +33,6 @@ def _(mo):
 @app.cell
 def _():
     """Import required modules."""
-    from datetime import date, timedelta
-
     import marimo as mo
     import matplotlib.pyplot as plt
     from _support.charts import small_multiples
@@ -39,40 +41,74 @@ def _():
         load_ticker_data,
         validate_ticker,
     )
-    from _support.pipeline import run_screener
+    from _support.scenarios import HISTORY_YEARS, load_scenarios, screen_as_of
     from _support.tables import check_rows, comparison_frame
+    from _support.ui import as_of_picker, history_start
 
     MAX_TICKERS = 10
     DEFAULT_TICKERS = "NVDA,AAPL,MSFT,TSLA,GOOGL"
 
     return (
         DEFAULT_TICKERS,
+        HISTORY_YEARS,
         MAX_TICKERS,
+        as_of_picker,
         check_rows,
         comparison_frame,
-        date,
         get_demo_ticker_suggestions,
+        history_start,
+        load_scenarios,
         load_ticker_data,
         mo,
         plt,
-        run_screener,
+        screen_as_of,
         small_multiples,
-        timedelta,
         validate_ticker,
     )
 
 
 @app.cell
-def _(DEFAULT_TICKERS, MAX_TICKERS, get_demo_ticker_suggestions, mo):
-    """Create ticker list widget."""
+def _(load_scenarios, mo):
+    """Day picker: today, or a stored day on which a demo ticker was a candidate."""
+    CURRENT = "Today (latest data)"
+    scenario_days = {}
+    for _s in load_scenarios():
+        scenario_days.setdefault(_s.as_of, []).append(_s)
+    day_input = mo.ui.dropdown(
+        options={
+            CURRENT: None,
+            **{
+                f"{day:%Y-%m-%d}: "
+                + ", ".join(f"{s.ticker} {s.state}" for s in found): day
+                for day, found in scenario_days.items()
+            },
+        },
+        value=CURRENT,
+        label="Historical day",
+    )
+    day_input  # noqa: B018
+    return (day_input,)
+
+
+@app.cell
+def _(
+    DEFAULT_TICKERS,
+    MAX_TICKERS,
+    as_of_picker,
+    day_input,
+    get_demo_ticker_suggestions,
+    mo,
+):
+    """Ticker list and as-of date, preset by the chosen day."""
+    as_of_input = as_of_picker(day_input.value)
     ticker_list_input = mo.ui.text(
         value=DEFAULT_TICKERS,
         placeholder=f"e.g., {get_demo_ticker_suggestions()}",
         label=f"Ticker symbols (comma-separated, max {MAX_TICKERS})",
         full_width=True,
     )
-    ticker_list_input  # noqa: B018
-    return (ticker_list_input,)
+    mo.vstack([as_of_input, ticker_list_input])
+    return as_of_input, ticker_list_input
 
 
 @app.cell
@@ -107,16 +143,18 @@ def _(MAX_TICKERS, mo, ticker_list_input, validate_ticker):
 
 
 @app.cell
-def _(date, load_ticker_data, ticker_list, timedelta):
-    """Load every ticker plus SPY and XLK (sector ETF)."""
-    _end = date.today()
-    _start = _end - timedelta(days=6 * 365)
+def _(HISTORY_YEARS, as_of_input, history_start, load_ticker_data, ticker_list):
+    """Load every ticker plus SPY and XLK (sector ETF) up to the as-of day."""
+    as_of = as_of_input.value
+    # One spare year; screen_as_of keeps the last HISTORY_YEARS
+    _end = as_of
+    _start = history_start(as_of, HISTORY_YEARS + 1)
     frames = {t: load_ticker_data(t, _start, _end) for t in ticker_list}
     benchmark_frames = {
         "spy": load_ticker_data("SPY", _start, _end),
         "sector": load_ticker_data("XLK", _start, _end),
     }
-    return benchmark_frames, frames
+    return as_of, benchmark_frames, frames
 
 
 @app.cell
@@ -142,10 +180,10 @@ def _(benchmark_frames, frames, mo):
 
 
 @app.cell
-def _(benchmark_frames, frames, run_screener):
-    """Run the screener for each ticker."""
+def _(as_of, benchmark_frames, frames, screen_as_of):
+    """Run the screener for each ticker on the as-of day."""
     runs = [
-        run_screener(t, df, {**benchmark_frames, "industry": None})
+        screen_as_of(t, df, {**benchmark_frames, "industry": None}, as_of)
         for t, df in frames.items()
     ]
     runs.sort(key=lambda r: (r.state is None, -(r.score.total if r.score else 0.0)))
