@@ -10,6 +10,7 @@ from screener.domain.enums import (
     FetchOutcome,
     MandatoryCheckId,
     PitLabel,
+    SimulationStatus,
     TradeOutcome,
 )
 from screener.domain.pit import PitLabelSet
@@ -33,6 +34,7 @@ __all__ = [
     "PitCoverageInputs",
     "PitLabel",
     "PitLabelSet",
+    "SimulationStatus",
     "TradeOutcome",
     "UniverseSource",
     "compute_pit_labels",

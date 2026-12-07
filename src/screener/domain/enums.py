@@ -45,6 +45,15 @@ class EntryStatus(StrEnum):
     INVALID_LEVELS = "invalid_levels"
 
 
+class SimulationStatus(StrEnum):
+    """Result of walking one trade forward on daily bars (ADR-021)."""
+
+    CLOSED = "closed"
+    OPEN = "open"
+    MISSING_BAR = "missing_bar"
+    NOT_ENTERED = "not_entered"
+
+
 class PitLabel(StrEnum):
     """Point-in-time data labels. Declaration order is the canonical order."""
 

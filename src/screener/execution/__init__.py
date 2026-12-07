@@ -1,1 +1,1 @@
-"""Trade execution: entry, stop and target from confirmed signals."""
+"""Trade execution: entry, stop and target, and the daily walk-forward simulation."""
