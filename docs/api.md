@@ -40,6 +40,7 @@ Update the row with the real path, request and response schema when the task lan
 - Bars state their adjustment mode (`raw`, `split_adjusted`, `total_return`) and the `synthetic` marker where it applies
 - Dates are UTC ISO-8601, numbers are unformatted. Unknown values are `null`, never 0
 - Overlays (base window, resistance, swing points, entry, stop, target) are computed by the backend and returned as data
+- Screener run, candidate, overlay and data-status fields: [ADR-016](decisions/ADR-016-screener-candidate-schema.md)
 
 ## Versioning
 
