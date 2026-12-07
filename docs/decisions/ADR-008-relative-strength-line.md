@@ -36,7 +36,10 @@ task #36) must give the same result for the same input.
   series, or a NaN, infinite, zero or negative close (stock or ETF) at any week
   of the 52-week window gives status `invalid` and `passed` False. A bad value
   older than both windows is ignored. An invalid stock gives `passed` False and
-  `None` numbers for every benchmark. Nothing is filled or interpolated.
+  `None` numbers for every benchmark; every supplied benchmark gets status
+  `invalid`, a not-supplied one stays `unavailable` (the status says whether
+  the ETF was supplied), so no benchmark is `ok` while the stock is invalid.
+  Nothing is filled or interpolated.
 - Inputs are 1-D arrays on one shared weekly calendar, of equal length;
   otherwise `ValueError`. The function does not realign dates.
 - Distance and slope are returned for scoring (#44).
