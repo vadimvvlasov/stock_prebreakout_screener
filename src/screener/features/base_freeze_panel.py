@@ -260,6 +260,19 @@ class PanelFrozenBase:
     frozen: FrozenBase
 
 
+def check_boundaries(
+    weekly: WeeklyPanel, daily: Panel, boundaries: PanelFrozenBase
+) -> None:
+    """Raise ``ValueError`` when ``boundaries`` were built for other panels."""
+    if boundaries.tickers != tuple(weekly.tickers):
+        raise ValueError(
+            f"boundaries tickers {boundaries.tickers} != weekly tickers "
+            f"{tuple(weekly.tickers)}"
+        )
+    if boundaries.dates != tuple(daily.dates):
+        raise ValueError("boundaries dates differ from the daily panel dates")
+
+
 def frozen_boundaries_from_panel(
     weekly: WeeklyPanel, daily: Panel, source: WeeklySnapshotSource
 ) -> PanelFrozenBase:
