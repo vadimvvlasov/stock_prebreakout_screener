@@ -28,12 +28,15 @@ applied to the result by ``trade_result`` (#50, ADR-022).
 Status per signal (``SimulationStatus``):
 
 * ``not_entered``: the #48 status is not ``entered``. Kept, never dropped;
-* ``missing_bar``: a session in the horizon, before any exit, has an open,
-  high, low or close that is NaN, infinite or ``<= 0``. The walk stops there:
-  ``exit_day_idx`` and ``exit_date`` point to that session, outcome and exit
-  price stay empty. The bar is never skipped or filled; the final rule for
-  missing quotes is #51 (Q16). Also used when the panel extends past the
-  horizon but holds no session inside it;
+* ``unresolved`` (ADR-023, Q16): the trade cannot be priced from the data.
+  Causes: a session in the horizon, before any exit, has an open, high, low or
+  close that is NaN, infinite or ``<= 0`` (the walk stops there and
+  ``exit_day_idx`` and ``exit_date`` point to that session; the bar is never
+  skipped or filled); the panel extends past the horizon but holds no session
+  inside it; or a corporate event of ``corporate_events`` (merger, delisting,
+  split on a raw panel) stops the walk before any exit (bars on or after the
+  event date are not read; no exit day or date). Outcome and exit price stay
+  empty;
 * ``closed``: a stop or target hit, or no hit while the panel has a date
   ``>= horizon_end_date``. The latter is ``time_exit`` with ``exit_date`` = the
   last horizon session and ``exit_price`` = the close of that session
@@ -54,6 +57,7 @@ from __future__ import annotations
 
 import bisect
 import datetime as dt
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -64,6 +68,11 @@ from screener.domain.enums import (
     EntryStatus,
     SimulationStatus,
     TradeOutcome,
+)
+from screener.execution.corporate_events import (
+    CorporateEvent,
+    stop_date,
+    validate_events,
 )
 from screener.execution.trade_entry import ObjectArray, TradeEntries
 from screener.features.base_windows import FloatArray, IntArray
@@ -132,9 +141,18 @@ def walk_trade(
     stop: float,
     target: float,
     horizon_end: dt.date,
+    event_stop: dt.date | None = None,
 ) -> TradeResult:
-    """Walk one entered trade from the session after ``entry_day``."""
+    """Walk one entered trade from the session after ``entry_day``.
+
+    ``event_stop`` (ADR-023): bars on or after this date are not read; a trade
+    with no exit before it is ``unresolved`` once the panel reaches that date.
+    """
     last_in_horizon = bisect.bisect_right(panel.dates, horizon_end) - 1
+    if event_stop is not None:
+        last_in_horizon = min(
+            last_in_horizon, bisect.bisect_left(panel.dates, event_stop) - 1
+        )
     for day in range(entry_day + 1, last_in_horizon + 1):
         bar = (
             float(panel.open[row, day]),
@@ -143,16 +161,20 @@ def walk_trade(
             float(panel.close[row, day]),
         )
         if not bar_is_valid(*bar):
-            return TradeResult(SimulationStatus.MISSING_BAR, exit_day_idx=day)
+            return TradeResult(SimulationStatus.UNRESOLVED, exit_day_idx=day)
         hit = bar_exit(bar[0], bar[1], bar[2], stop, target)
         if hit is not None:
             return TradeResult(
                 SimulationStatus.CLOSED, hit.outcome, day, float(hit.price)
             )
-    if panel.dates[-1] < horizon_end:
+    if panel.dates[-1] < horizon_end and (
+        event_stop is None or panel.dates[-1] < event_stop
+    ):
         return TradeResult(SimulationStatus.OPEN)
+    if event_stop is not None:
+        return TradeResult(SimulationStatus.UNRESOLVED)
     if last_in_horizon <= entry_day:
-        return TradeResult(SimulationStatus.MISSING_BAR)
+        return TradeResult(SimulationStatus.UNRESOLVED)
     # The last horizon bar passed bar_is_valid, so its close is finite and > 0.
     return TradeResult(
         SimulationStatus.CLOSED,
@@ -181,8 +203,8 @@ def _validate_horizon(horizon_weeks: int) -> None:
 
 
 def _validate_panel(panel: Panel) -> None:
-    if panel.mode != AdjustmentMode.SPLIT_ADJUSTED:
-        raise ValueError(f"panel mode must be split_adjusted, got {panel.mode}")
+    if panel.mode not in (AdjustmentMode.SPLIT_ADJUSTED, AdjustmentMode.RAW):
+        raise ValueError(f"panel mode must be split_adjusted or raw, got {panel.mode}")
     shape = (len(panel.tickers), len(panel.dates))
     for name in ("open", "high", "low", "close"):
         if np.shape(getattr(panel, name)) != shape:
@@ -229,8 +251,14 @@ def simulate_trades(
     panel: Panel,
     *,
     horizon_weeks: int = DEFAULT_HORIZON_WEEKS,
+    events: Sequence[Sequence[CorporateEvent]] | None = None,
 ) -> TradeSimulation:
-    """Walk every entered trade forward on daily bars; one result per signal."""
+    """Walk every entered trade forward on daily bars; one result per signal.
+
+    ``events`` holds one sequence of corporate events per signal (None: none).
+    A raw panel is accepted only so that a split in the window can be marked
+    ``unresolved`` (ADR-023); prices are never adjusted here.
+    """
     ticker_idx = _int_array("ticker_idx", ticker_idx)
     entry_day_idx = _int_array("entry_day_idx", entry_day_idx)
     _validate_horizon(horizon_weeks)
@@ -238,6 +266,12 @@ def simulate_trades(
     _validate_signals(entries, ticker_idx, entry_day_idx, panel)
 
     n = ticker_idx.shape[0]
+    if events is None:
+        events = [()] * n
+    if len(events) != n:
+        raise ValueError(f"shape mismatch: events {len(events)}, ticker_idx ({n},)")
+    for signal_events in events:
+        validate_events(signal_events)
     horizon = dt.timedelta(days=int(horizon_weeks) * DAYS_PER_WEEK)
     status = np.empty(n, dtype=object)
     outcome = np.full(n, None, dtype=object)
@@ -253,8 +287,10 @@ def simulate_trades(
         stop, target = _entered_levels(entries, i)
         entry_day = int(entry_day_idx[i])
         horizon_end = panel.dates[entry_day] + horizon
+        entry_date = panel.dates[entry_day]
+        event_stop = stop_date(events[i], entry_date, horizon_end, panel.mode)
         result = walk_trade(
-            panel, int(ticker_idx[i]), entry_day, stop, target, horizon_end
+            panel, int(ticker_idx[i]), entry_day, stop, target, horizon_end, event_stop
         )
         status[i] = result.status
         outcome[i] = result.outcome

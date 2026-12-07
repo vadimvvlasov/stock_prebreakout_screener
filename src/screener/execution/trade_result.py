@@ -21,7 +21,7 @@ the commission rate of the model:
 * ``gross_r = gross_pnl / risk`` and ``net_r = net_pnl / risk``, where
   ``risk`` is the #48 R (``entry - stop``, before costs), never recomputed.
 
-``not_entered``, ``open`` and ``missing_bar`` signals keep their #49 status
+``not_entered``, ``open`` and ``unresolved`` signals keep their #49 status
 and get NaN in every value field. Signals are kept in input order, never
 dropped. Inputs are not mutated and no clock, file or network is read.
 """

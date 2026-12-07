@@ -315,13 +315,13 @@ def test_ticker_row_is_used():
 
 @pytest.mark.parametrize("field", [0, 1, 2, 3], ids=["open", "high", "low", "close"])
 @pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf, 0.0, -1.0], ids=repr)
-def test_missing_bar_mid_trade_stops_walk(field, bad):
+def test_unresolved_mid_trade_stops_walk(field, bad):
     bar = list(NEUTRAL)
     bar[field] = bad
     # day 5 bad; a target on day 6 must not be reached
     panel = _panel(bars={5: tuple(bar), 6: (100.0, 108.0, 99.0, 107.0)})
     got = _one(panel)
-    assert got["status"] == SimulationStatus.MISSING_BAR
+    assert got["status"] == SimulationStatus.UNRESOLVED
     assert got["outcome"] is None
     assert (got["exit_day_idx"], got["exit_date"]) == (5, date(2024, 1, 8))
     assert math.isnan(got["exit_price"])
@@ -351,7 +351,7 @@ def test_panel_ending_exactly_on_horizon_end_is_time_exit():
     _assert_time_exit(_one(_panel(n_days=LAST_HORIZON_IDX + 1)))
 
 
-def test_panel_with_no_session_inside_horizon_is_missing_bar():
+def test_panel_with_no_session_inside_horizon_is_unresolved():
     # entry 2024-01-01, next panel date 2024-04-01 (> horizon end 03-25)
     days = (START, date(2024, 4, 1))
     c = np.full((1, 2), 100.0)
@@ -360,7 +360,7 @@ def test_panel_with_no_session_inside_horizon_is_missing_bar():
         mode=AdjustmentMode.SPLIT_ADJUSTED, snapshot_id="s", snapshot_hash="s",
     )  # fmt: skip
     got = _one(panel)
-    assert got["status"] == SimulationStatus.MISSING_BAR
+    assert got["status"] == SimulationStatus.UNRESOLVED
     assert (got["outcome"], got["exit_day_idx"], got["exit_date"]) == (
         None,
         NO_DAY,
@@ -461,10 +461,10 @@ def test_open_trade_becomes_closed_without_changing_earlier_fields():
     assert closed.horizon_end_date[0] == open_result.horizon_end_date[0]
 
 
-def test_open_trade_can_become_missing_bar_when_sessions_appended():
+def test_open_trade_can_become_unresolved_when_sessions_appended():
     gap = (np.nan, np.nan, np.nan, np.nan)
     result = _run(_panel(n_days=FULL, bars={35: gap}))
-    assert result.status[0] == SimulationStatus.MISSING_BAR
+    assert result.status[0] == SimulationStatus.UNRESOLVED
     assert result.exit_day_idx[0] == 35
 
 
@@ -494,9 +494,9 @@ def test_inputs_are_not_mutated():
         np.testing.assert_array_equal(before, now)
 
 
-def test_raw_panel_raises_value_error():
-    with pytest.raises(ValueError, match="split_adjusted"):
-        _one(_panel(mode=AdjustmentMode.RAW))
+def test_total_return_panel_raises_value_error():
+    with pytest.raises(ValueError, match="split_adjusted or raw"):
+        _one(_panel(mode=AdjustmentMode.TOTAL_RETURN))
 
 
 def test_mismatched_index_lengths_raise_value_error():
