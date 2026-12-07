@@ -115,12 +115,14 @@ def _closed(outcome, day, price):
     }
 
 
-def _assert_time_exit(got):
+def _assert_time_exit(got, price=NEUTRAL[3]):
+    # time exit at the close of the last horizon session (ADR-022); a neutral
+    # last bar closes at 100
     assert got["status"] == SimulationStatus.CLOSED
     assert got["outcome"] == TradeOutcome.TIME_EXIT
     assert got["exit_day_idx"] == LAST_HORIZON_IDX
     assert got["exit_date"] == HORIZON_END
-    assert math.isnan(got["exit_price"])
+    assert got["exit_price"] == price
     assert got["horizon_end_date"] == HORIZON_END
 
 
@@ -152,8 +154,24 @@ def test_stop_hit_intraday_exits_at_stop():
     assert got == _closed(TradeOutcome.STOP, 4, 96.0)
 
 
-def test_no_hit_through_horizon_is_time_exit_without_price():
-    _assert_time_exit(_one(_panel()))
+def test_no_hit_through_horizon_is_time_exit_at_last_horizon_close():
+    # last horizon bar (index 60): open 102, high 104, low 101, close 103 hits
+    # neither 96 nor 108 -> time exit at its close 103
+    got = _one(_panel(bars={LAST_HORIZON_IDX: (102.0, 104.0, 101.0, 103.0)}))
+    _assert_time_exit(got, price=103.0)
+
+
+def test_time_exit_at_a_loss_stays_time_exit():
+    # last horizon close 97.5 < entry 100 (stop 96 not reached: low 97) ->
+    # still outcome time_exit, not stop
+    got = _one(_panel(bars={LAST_HORIZON_IDX: (98.0, 99.0, 97.0, 97.5)}))
+    _assert_time_exit(got, price=97.5)
+
+
+def test_time_exit_ignores_closes_after_the_horizon():
+    # the close of index 61 (first session after the horizon) is not used
+    got = _one(_panel(bars={LAST_HORIZON_IDX + 1: (100.0, 101.0, 99.0, 100.5)}))
+    _assert_time_exit(got, price=100.0)
 
 
 def test_same_bar_stop_and_target_resolves_to_stop():
