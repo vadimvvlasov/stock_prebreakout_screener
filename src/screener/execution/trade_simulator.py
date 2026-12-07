@@ -22,7 +22,8 @@ Exit rule for one session, first match wins (``bar_exit``, ADR-021):
 4. ``high >= target``: ``target`` at the target level.
 
 Equality counts as a hit. Stop and target are the #48 values and are never
-moved. No slippage or commission is applied (#50).
+moved. No slippage or commission is applied here; costs and dividends are
+applied to the result by ``trade_result`` (#50, ADR-022).
 
 Status per signal (``SimulationStatus``):
 
@@ -35,8 +36,9 @@ Status per signal (``SimulationStatus``):
   horizon but holds no session inside it;
 * ``closed``: a stop or target hit, or no hit while the panel has a date
   ``>= horizon_end_date``. The latter is ``time_exit`` with ``exit_date`` = the
-  last horizon session and ``exit_price`` NaN: the time-exit price is decided
-  in #50 (Q15);
+  last horizon session and ``exit_price`` = the close of that session
+  (ADR-022, Q15). A time exit stays ``time_exit`` whatever the sign of its
+  P&L;
 * ``open``: no exit and the panel ends before ``horizon_end_date``.
 
 Empty fields: ``outcome`` None, ``exit_day_idx`` ``NO_DAY`` (-1), ``exit_date``
@@ -151,7 +153,13 @@ def walk_trade(
         return TradeResult(SimulationStatus.OPEN)
     if last_in_horizon <= entry_day:
         return TradeResult(SimulationStatus.MISSING_BAR)
-    return TradeResult(SimulationStatus.CLOSED, TradeOutcome.TIME_EXIT, last_in_horizon)
+    # The last horizon bar passed bar_is_valid, so its close is finite and > 0.
+    return TradeResult(
+        SimulationStatus.CLOSED,
+        TradeOutcome.TIME_EXIT,
+        last_in_horizon,
+        float(panel.close[row, last_in_horizon]),
+    )
 
 
 def _int_array(name: str, values: np.ndarray) -> np.ndarray:
