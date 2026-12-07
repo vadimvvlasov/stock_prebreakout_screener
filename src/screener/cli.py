@@ -7,12 +7,21 @@ existing registrars and ``main`` stay untouched.
 
 import argparse
 import sys
+import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
 import screener
+from screener.data.batch_fetcher import RateLimitStreakError
+from screener.data.fetch_history import (
+    SymbolInputError,
+    read_snapshot_symbols,
+    read_symbols_file,
+    run_fetch_history,
+)
 from screener.data.snapshot_verify import SnapshotVerifyError, verify
+from screener.data.yfinance_adapter import FetchFunction, yfinance_fetch
 from screener.execution.screen_scan import (
     ScreenError,
     format_header,
@@ -42,6 +51,7 @@ Registrar = Callable[["argparse._SubParsersAction[argparse.ArgumentParser]"], No
 EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
+EXIT_INTERRUPTED = 130
 
 
 def _register_version(subparsers) -> None:
@@ -266,10 +276,81 @@ def _run_download_nasdaq_trader(
     return EXIT_OK
 
 
+def make_fetch_history_registrar(
+    fetch: FetchFunction, sleep: Callable[[float], None], clock: Clock
+) -> Registrar:
+    """Registrar of ``data fetch-history``; fetch, sleep and clock are injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "fetch-history",
+            help="fetch daily yfinance history for many symbols (resumable)",
+        )
+        source = parser.add_mutually_exclusive_group(required=True)
+        source.add_argument("--symbols-file", type=Path, help="one symbol per line")
+        source.add_argument(
+            "--universe-snapshot",
+            type=Path,
+            help="parsed universe snapshot directory; fetches decision include",
+        )
+        parser.add_argument(
+            "--data-dir",
+            type=Path,
+            default=Path("data"),
+            help="data directory (default: data); output in <data-dir>/raw/yfinance",
+        )
+        parser.add_argument("--root", type=Path, help="override the output root")
+        parser.add_argument("--log-path", type=Path, help="override the fetch log")
+        parser.set_defaults(
+            handler=lambda args: _run_fetch_history(args, fetch, sleep, clock)
+        )
+
+    return register
+
+
+def _run_fetch_history(
+    args: argparse.Namespace,
+    fetch: FetchFunction,
+    sleep: Callable[[float], None],
+    clock: Clock,
+) -> int:
+    try:
+        if args.symbols_file is not None:
+            symbols = read_symbols_file(args.symbols_file)
+        else:
+            symbols = read_snapshot_symbols(args.universe_snapshot)
+    except SymbolInputError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    root = args.root or args.data_dir / "raw" / "yfinance"
+    log_path = args.log_path or root / "fetch_log.jsonl"
+    try:
+        result = run_fetch_history(symbols, root, log_path, sleep, clock, fetch)
+    except RateLimitStreakError as error:
+        print("error: batch stopped on rate limit", file=sys.stderr)
+        print(_format_counts(error), file=sys.stderr)
+        print(f"not attempted: {len(error.not_attempted)}", file=sys.stderr)
+        print("rerun the same command to resume", file=sys.stderr)
+        return EXIT_FAILED
+    except KeyboardInterrupt:
+        print("interrupted; rerun the same command to resume", file=sys.stderr)
+        return EXIT_INTERRUPTED
+    print(_format_counts(result))
+    return EXIT_FAILED if result.failed else EXIT_OK
+
+
+def _format_counts(result) -> str:
+    return (
+        f"ok={result.ok} failed={result.failed} skipped={result.skipped} "
+        f"corrupt_log_lines={result.corrupt_log_lines}"
+    )
+
+
 DATA_REGISTRARS: list[Registrar] = [
     _register_snapshot_verify,
     _register_universe_snapshot,
     make_download_nasdaq_trader_registrar(UrllibHttpClient, _utc_now),
+    make_fetch_history_registrar(yfinance_fetch, time.sleep, _utc_now),
 ]
 
 REGISTRARS: list[Registrar] = [
