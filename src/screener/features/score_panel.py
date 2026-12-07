@@ -45,7 +45,6 @@ from screener.features.base_windows import (
     DEFAULT_MAX_WEEKS,
     DEFAULT_MIN_WEEKS,
     UNAVAILABLE,
-    BaseWindows,
     FloatArray,
 )
 from screener.features.benchmark_corrections import CorrectionsResult
@@ -54,10 +53,11 @@ from screener.features.best_window_panel import (
     PanelBestWindow,
     ScoredWindowRef,
     select_best_window_from_panel,
+    window_ref,
 )
 from screener.features.panel_checks import check_panels
 from screener.features.panel_days import days_until
-from screener.features.panel_weeks import weeks_until
+from screener.features.panel_weeks import weekly_field, weeks_until
 from screener.features.price_position import price_position
 from screener.features.pullback_depth import pullback_depth_contraction
 from screener.features.relative_strength_line_panel import (
@@ -136,13 +136,6 @@ class DecisionWeekFeatures:
         return self.n_weeks - 1
 
 
-def _cut(weekly: WeeklyPanel, values: np.ndarray, n: int) -> FloatArray:
-    """First ``n`` weeks of a field; incomplete ticker-weeks become ``NaN``."""
-    field = np.asarray(values[:, :n], dtype=np.float64)
-    complete = np.asarray(weekly.complete[:, :n], dtype=bool)
-    return np.where(complete, field, np.nan)
-
-
 def _daily_close(
     weekly: WeeklyPanel, daily: Panel, decision_date: dt.date
 ) -> FloatArray:
@@ -159,9 +152,9 @@ def decision_week_features(
 ) -> DecisionWeekFeatures:
     """Swing points, weekly ATR and daily close as of ``decision_date``."""
     n = weeks_until(weekly, decision_date)
-    high = _cut(weekly, weekly.high, n)
-    low = _cut(weekly, weekly.low, n)
-    close = _cut(weekly, weekly.close, n)
+    high = weekly_field(weekly, weekly.high, n)
+    low = weekly_field(weekly, weekly.low, n)
+    close = weekly_field(weekly, weekly.close, n)
     atr_values, atr_pct = atr(high, low, close, ATR_PERIOD)
     atr_at_t = atr_values[:, n - 1] if n else np.full(high.shape[0], np.nan)
     return DecisionWeekFeatures(
@@ -169,7 +162,7 @@ def decision_week_features(
         decision_week=weekly.weeks[n - 1] if n else None,
         n_weeks=n,
         close=close,
-        volume=_cut(weekly, weekly.volume, n),
+        volume=weekly_field(weekly, weekly.volume, n),
         atr=np.asarray(atr_at_t, dtype=np.float64),
         atr_pct=atr_pct,
         swings=detect_swing_points(high, low),
@@ -321,16 +314,6 @@ class PanelScores:
     tickers: tuple[TickerScore, ...]
 
 
-def _chosen_window(windows: BaseWindows, row: int, col: int) -> ScoredWindowRef:
-    return ScoredWindowRef(
-        duration_weeks=int(windows.lengths[col]),
-        start_idx=int(windows.start_idx[row, col]),
-        highest_high=float(windows.highest_high[row, col]),
-        lowest_low=float(windows.lowest_low[row, col]),
-        depth=float(windows.depth[row, col]),
-    )
-
-
 def _ticker_score(
     scorer: PanelWindowScorer, best: PanelBestWindow, row: int
 ) -> TickerScore:
@@ -338,7 +321,7 @@ def _ticker_score(
     col = int(best.best.column_idx[row])
     if col == UNAVAILABLE:
         return TickerScore(ticker, None, None, None)
-    window = _chosen_window(best.windows, row, col)
+    window = window_ref(best.windows, row, col)
     inputs = scorer.inputs(ticker, best.decision_date, window)
     return TickerScore(ticker, window, inputs, scorer.score_inputs(inputs))
 
