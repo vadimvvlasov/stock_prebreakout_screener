@@ -26,16 +26,29 @@ here first. Additive optional fields are non-breaking (draft api.md 4.2).
 ### General rules
 
 - JSON fields are `snake_case`, enum values lower `snake_case` (draft 4.4).
-- Ratios are decimal fractions: `0.25` means 25%. This applies to every field
-  named `*_ratio`, `*_share`, `depth`, `position`, `distance*`, `return_*`,
-  `margin_*`, `atr_pct_*`. The UI formats them. (Draft api.md proposes a
-  `_pct` suffix; #155 must use the fraction rule above, not percent numbers.)
+- Every unitless number has one of three kinds, fixed per field below. The
+  UI formats by kind; it never guesses from the name. The OpenAPI export
+  (#65/#68) repeats the kind and unit in each field's `description`.
+  (Draft api.md proposes a `_pct` suffix and percent numbers; #155 must use
+  this table instead.)
+
+  | Kind | Meaning | Fields | UI shows |
+  |---|---|---|---|
+  | fraction | decimal share, `0.25` = 25% | `base_depth`, `depth`, `position`, `distance_to_resistance`, `positive_share`, `decreasing_share`, `declining_share`, `depths[]`, `return_6m`, `return_12m`, `margin_6m`, `margin_12m`, `rs_distance_from_high`, `atr_pct_first_third`, `atr_pct_last_third`, `benchmark_drawdown`, `stock_drawdown` | percent, `25.0%` |
+  | multiple | ratio of two like quantities, `1.4` = 1.4 times | `up_down_ratio`, `volatility.ratio`, `mean_pullback_rel` | `×1.40` |
+  | slope | rate with a unit | `rs_slope` (log of the RS ratio per week), `slope_atr` (weekly ATR per week) | number with its unit |
+
+  Score points and weights are plain points out of 100. A new unitless field
+  is added to this table in the same change that adds it.
 - Prices are in the instrument's currency, unformatted numbers.
 - Unknown values are `null`, never `0`. A field in the schema is never omitted.
 - Session dates are `YYYY-MM-DD` (exchange-local), instants are UTC `...Z`.
 - An overlay or a point in time is a date, never an array index.
 - `instrument_id` is the identity, `ticker` is display only. Until the
   instrument ID ADR (#156) lands, `instrument_id` equals the ticker string.
+  It is an opaque string: clients use it only in URLs and requests, never
+  parse it and never display it; they display `ticker`. #156 can then change
+  its format without a client change.
 
 ### Enums
 
@@ -251,6 +264,10 @@ provenance block for the latest snapshot plus `latest_ingestion_at`,
   forces a count over a large result set.
 - Percent numbers (`25.0`): two conventions in one payload; fractions match
   every feature in `src/screener/features`.
+- One rule "every ratio is a fraction shown as percent": shows an
+  up/down volume ratio of 1.4 as 140% and a volatility ratio of 0.72 as a
+  72% value, which reads as a share. Hence the three kinds.
+- A provisional `exchange:ticker` instrument id: guesses #156.
 
 ## Consequences
 
@@ -264,4 +281,4 @@ is not a source for this schema.
 
 ## Status
 
-proposed
+accepted (2026-12-07)
