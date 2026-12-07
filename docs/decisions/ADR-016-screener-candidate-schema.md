@@ -79,7 +79,7 @@ Always exactly nine items, in this order, with these ids:
 | # | `id` | Rule (source) |
 |---|---|---|
 | 1 | `price_liquidity` | close > $5, 20-day average dollar volume >= $10M (spec 3) |
-| 2 | `prior_impulse` | gain >= 30% before the base (spec 6, ADR-004) |
+| 2 | `prior_impulse` | rising swing highs and lows, close above a rising 30-week MA; no minimum gain (spec 6, ADR-004) |
 | 3 | `base_window` | 13-52 weeks, depth <= 25% (spec 7.2) |
 | 4 | `resistance` | >= 2 touches within 1 ATR (spec 7.3, ADR-005) |
 | 5 | `rising_lows` | >= 3 swing lows, >= 60% rising, slope >= 0 (spec 7.4, ADR-006) |

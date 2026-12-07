@@ -52,3 +52,26 @@ class CorporateActionType(StrEnum):
     STOCK_MERGER = "stock_merger"
     TICKER_CHANGE = "ticker_change"
     DELISTING = "delisting"
+
+
+class CheckStatus(StrEnum):
+    """Status of one mandatory check (ADR-016)."""
+
+    PASSED = "passed"
+    FAILED = "failed"
+    UNKNOWN = "unknown"
+    NOT_APPLICABLE = "not_applicable"
+
+
+class MandatoryCheckId(StrEnum):
+    """Mandatory check ids. Declaration order is the ADR-016 order."""
+
+    PRICE_LIQUIDITY = "price_liquidity"
+    PRIOR_IMPULSE = "prior_impulse"
+    BASE_WINDOW = "base_window"
+    RESISTANCE = "resistance"
+    RISING_LOWS = "rising_lows"
+    PRICE_POSITION = "price_position"
+    OUTPERFORMANCE = "outperformance"
+    RS_LINE = "rs_line"
+    CORRECTION_RESILIENCE = "correction_resilience"
