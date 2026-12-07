@@ -39,7 +39,6 @@ import numpy as np
 from screener.calendars.protocol import IsoWeek
 from screener.data.panel_loader import Panel
 from screener.data.weekly_resampler import WeeklyPanel
-from screener.domain.enums import AdjustmentMode
 from screener.features.atr import atr
 from screener.features.base_windows import (
     DEFAULT_MAX_DEPTH,
@@ -56,6 +55,7 @@ from screener.features.best_window_panel import (
     ScoredWindowRef,
     select_best_window_from_panel,
 )
+from screener.features.panel_checks import check_panels
 from screener.features.panel_weeks import weeks_until
 from screener.features.price_position import price_position
 from screener.features.pullback_depth import pullback_depth_contraction
@@ -78,7 +78,6 @@ from screener.features.swing_window import swings_in_window
 from screener.features.volatility_contraction import volatility_contraction
 from screener.features.volume_behaviour import volume_behaviour
 
-REQUIRED_MODE = AdjustmentMode.SPLIT_ADJUSTED
 ATR_PERIOD = 14
 
 
@@ -240,24 +239,6 @@ class ScoreInputsBuilder:
 # --- 3. WindowScoring -----------------------------------------------------------
 
 
-def _check_panels(weekly: WeeklyPanel, daily: Panel) -> None:
-    for name, mode in (("weekly", weekly.mode), ("daily", daily.mode)):
-        if mode != REQUIRED_MODE:
-            raise ValueError(
-                f"{name} panel mode must be {REQUIRED_MODE.value}, got {mode}"
-            )
-    if weekly.snapshot_hash != daily.snapshot_hash:
-        raise ValueError(
-            "weekly and daily panels come from different snapshots: "
-            f"{weekly.snapshot_hash!r} != {daily.snapshot_hash!r}"
-        )
-    missing = [t for t in weekly.tickers if t not in daily.tickers]
-    if missing:
-        raise ValueError(
-            f"weekly-panel tickers missing from the daily panel: {missing}"
-        )
-
-
 class PanelWindowScorer:
     """``WindowScoring`` (#163): window score = ``score_candidate(...).total``.
 
@@ -276,7 +257,7 @@ class PanelWindowScorer:
         weights: Mapping[str, float] = DEFAULT_WEIGHTS,
         scorers: Sequence[GroupScorer] = DEFAULT_SCORERS,
     ) -> None:
-        _check_panels(weekly, daily)
+        check_panels(weekly, daily)
         self._weekly = weekly
         self._daily = daily
         self._rows = {ticker: row for row, ticker in enumerate(weekly.tickers)}
