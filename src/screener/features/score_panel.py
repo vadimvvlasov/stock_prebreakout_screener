@@ -56,6 +56,7 @@ from screener.features.best_window_panel import (
     select_best_window_from_panel,
 )
 from screener.features.panel_checks import check_panels
+from screener.features.panel_days import days_until
 from screener.features.panel_weeks import weeks_until
 from screener.features.price_position import price_position
 from screener.features.pullback_depth import pullback_depth_contraction
@@ -146,7 +147,7 @@ def _daily_close(
     weekly: WeeklyPanel, daily: Panel, decision_date: dt.date
 ) -> FloatArray:
     """Close on the last daily date ``<= decision_date``; ``NaN`` stays ``NaN``."""
-    n_days = sum(1 for day in daily.dates if day <= decision_date)
+    n_days = days_until(daily, decision_date)
     if n_days == 0:
         return np.full(len(weekly.tickers), np.nan)
     rows = [daily.tickers.index(t) for t in weekly.tickers]
