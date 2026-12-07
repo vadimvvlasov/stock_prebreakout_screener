@@ -5,3 +5,12 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 dist/
+
+# Marimo runtime artifacts
+notebooks/.marimo_cache/
+notebooks/**/*.pyc
+notebooks/__marimo__/
+notebooks/layouts/
+
+# Test coverage
+.coverage

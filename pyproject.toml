@@ -22,12 +22,16 @@ module-name = "screener"
 
 [dependency-groups]
 dev = [
+    "marimo>=0.26.1",
+    "matplotlib>=3.9.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["notebooks"]
 
 [tool.ruff]
 src = ["src", "tests"]
