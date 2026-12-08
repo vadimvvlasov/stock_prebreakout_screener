@@ -24,10 +24,17 @@ def test_load_migrations_ships_0001_jobs_in_order():
     assert migrations[0].name == "jobs"
 
 
-def test_apply_migrations_first_run_creates_jobs_and_schema_version(blank_db_url):
+def test_load_migrations_ships_0002_runs_after_jobs():
+    assert [(m.version, m.name) for m in load_migrations()] == [(1, "jobs"), (2, "runs")]
+
+
+def test_apply_migrations_first_run_creates_all_tables(blank_db_url):
     source = connection_source(blank_db_url)
-    assert apply_migrations(source) == [1]
-    assert {"jobs", "schema_version"} <= _tables(source)
+    assert apply_migrations(source) == [1, 2]
+    assert _tables(source) == {
+        "schema_version", "jobs", "runs", "screener_candidates", "backtest_trades",
+        "idempotency_keys",
+    }
 
 
 def test_apply_migrations_second_run_changes_nothing(blank_db_url):
@@ -44,12 +51,12 @@ def test_apply_migrations_second_run_changes_nothing(blank_db_url):
 def test_failed_migration_leaves_no_half_applied_state(blank_db_url):
     source = connection_source(blank_db_url)
     apply_migrations(source)
-    broken = Migration(2, "broken", "CREATE TABLE half_done (x int); SELECT 1/0;")
+    broken = Migration(3, "broken", "CREATE TABLE half_done (x int); SELECT 1/0;")
     with pytest.raises(psycopg.errors.DivisionByZero):
         apply_migrations(source, [*load_migrations(), broken])
     with source() as conn:
         versions = conn.execute("SELECT version FROM schema_version").fetchall()
-    assert versions == [(1,)]
+    assert sorted(versions) == [(1,), (2,)]
     assert "half_done" not in _tables(source)
 
 

@@ -4,6 +4,7 @@ from screener.services.errors import (
     DuplicateRegistrationError,
     ExecutionModelNotFoundError,
     RuleVersionNotFoundError,
+    SyntheticEntryError,
 )
 from screener.services.registries import (
     ExecutionModelRegistry,
@@ -45,3 +46,22 @@ def test_error_messages_do_not_echo_the_requested_id():
     with pytest.raises(RuleVersionNotFoundError) as caught:
         RuleSetRegistry().get("secret-id")
     assert "secret-id" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("registry", "entry"),
+    [
+        (RuleSetRegistry(), RuleSetVersion("s1", synthetic=True)),
+        (ExecutionModelRegistry(), ExecutionModelVersion("s1", synthetic=True)),
+    ],
+)
+def test_production_registries_refuse_synthetic_entries(registry, entry):
+    with pytest.raises(SyntheticEntryError):
+        registry.register("s1", entry)
+    assert "s1" not in registry
+
+
+def test_test_support_registries_accept_synthetic_entries():
+    from tests.support.services import SYNTHETIC_RULES, synthetic_rule_sets
+
+    assert synthetic_rule_sets().get(SYNTHETIC_RULES).synthetic is True

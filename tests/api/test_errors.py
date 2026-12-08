@@ -1,6 +1,11 @@
 import pytest
 
-from screener.api.errors import ERROR_TABLE, ErrorCode
+from screener.api.errors import (
+    ERROR_TABLE,
+    SERVICE_ERROR_CODES,
+    ErrorCode,
+    service_error_response,
+)
 
 PROBLEM = "application/problem+json"
 
@@ -60,7 +65,57 @@ def test_error_table_covers_every_code_once():
     assert ERROR_TABLE[ErrorCode.NOT_FOUND][0] == 404
     assert ERROR_TABLE[ErrorCode.VALIDATION_ERROR][0] == 422
     assert ERROR_TABLE[ErrorCode.INTERNAL_ERROR][0] == 500
-    assert len({status for status, _ in ERROR_TABLE.values()}) == len(ERROR_TABLE)
+
+
+# The #68 mapping table: situation -> (status, code).
+ISSUE_TABLE = {
+    "VALIDATION_ERROR": (422, "VALIDATION_ERROR"),
+    "RUN_NOT_FOUND": (404, "RESOURCE_NOT_FOUND"),
+    "JOB_NOT_FOUND": (404, "RESOURCE_NOT_FOUND"),
+    "CANDIDATE_NOT_FOUND": (404, "RESOURCE_NOT_FOUND"),
+    "TRADE_NOT_FOUND": (404, "RESOURCE_NOT_FOUND"),
+    "SNAPSHOT_NOT_FOUND": (422, "SNAPSHOT_NOT_FOUND"),
+    "SNAPSHOT_INVALID": (422, "SNAPSHOT_INVALID"),
+    "RULE_VERSION_NOT_FOUND": (422, "RULE_VERSION_NOT_FOUND"),
+    "EXECUTION_MODEL_NOT_FOUND": (422, "EXECUTION_MODEL_NOT_FOUND"),
+    "RUN_HANDLER_NOT_AVAILABLE": (503, "RUN_HANDLER_NOT_AVAILABLE"),
+    "IDEMPOTENCY_CONFLICT": (409, "IDEMPOTENCY_CONFLICT"),
+    "JOB_NOT_CANCELLABLE": (409, "JOB_NOT_CANCELLABLE"),
+    "RUN_NOT_COMPLETED": (409, "RUN_NOT_COMPLETED"),
+    "INVALID_CURSOR": (400, "INVALID_CURSOR"),
+    "JOB_QUEUE_UNAVAILABLE": (503, "JOB_QUEUE_UNAVAILABLE"),
+}
+
+
+def test_service_error_mapping_matches_issue_table():
+    mapped = {
+        service: (ERROR_TABLE[code][0], code.value) for service, code in SERVICE_ERROR_CODES.items()
+    }
+    assert mapped == ISSUE_TABLE
+
+
+def test_every_service_error_code_used_by_the_api_is_mapped():
+    from screener.services import errors
+
+    used = {
+        cls.code
+        for cls in vars(errors).values()
+        if isinstance(cls, type) and issubclass(cls, errors.ServiceError)
+    }
+    internal = {
+        "SERVICE_ERROR", "DUPLICATE_REGISTRATION", "SYNTHETIC_HANDLER_REFUSED",
+        "SYNTHETIC_ENTRY_REFUSED", "INVALID_PROGRESS", "TRANSIENT_ERROR", "INVALID_RESULT",
+    }
+    assert used - internal == set(SERVICE_ERROR_CODES)
+
+
+def test_unmapped_service_error_is_a_plain_500():
+    from screener.services.errors import InvalidResultError
+
+    response = service_error_response(InvalidResultError(), "rid")
+    assert response.status_code == 500
+    assert b"INTERNAL_ERROR" in response.body
+    assert b"INVALID_RESULT" not in response.body
 
 
 @pytest.mark.parametrize("code", list(ErrorCode))

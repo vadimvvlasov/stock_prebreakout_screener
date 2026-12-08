@@ -1,7 +1,7 @@
 # API Specification
 
 **Version:** 1.0  
-**Status:** v1 contract, adopted by [ADR-034](decisions/ADR-034-api-spec-v1.md). Implemented so far: `/api/v1/health/live` and `/api/v1/health/ready` (#65), the service layer (#66) and the job queue and worker (#67). Everything else is planned; the Status column in section 6 and the phases in section 17 name the owning issue  
+**Status:** v1 contract, adopted by [ADR-034](decisions/ADR-034-api-spec-v1.md). Implemented so far: `/api/v1/health/live` and `/api/v1/health/ready` (#65), the service layer (#66), the job queue and worker (#67), and the screener-run, backtest-run and job endpoints (#68, [ADR-035](decisions/ADR-035-run-endpoints-storage.md)). Everything else is planned; the Status column in section 6 and the phases in section 17 name the owning issue  
 **Scope:** Stock Pre-breakout Screener, backtesting, market-data charts, and background jobs  
 **Architecture:** Single FastAPI application + separate Python worker + PostgreSQL-backed job queue  
 **Cost constraint:** Zero-budget-first. Use the existing local server and free/open-source services; no paid queue, hosted database, API gateway, monitoring platform, or authentication provider is required.
@@ -312,18 +312,18 @@ The paths below are the v1 contract, relative to `/api/v1` (section 4.1). The St
 | GET | `/data/snapshots` | List frozen data snapshots | P0 | planned (#158) |
 | GET | `/data/snapshots/{snapshot_id}` | Snapshot manifest and quality summary | P0 | planned (#158) |
 | GET | `/instruments` | Search/list known instruments | P1 | planned (#156) |
-| POST | `/screener-runs` | Create asynchronous screener run | P0 | planned (#68) |
-| GET | `/screener-runs` | List prior screener runs | P1 | planned (#68) |
-| GET | `/screener-runs/{run_id}` | Screener run metadata/status/summary | P0 | planned (#68) |
-| GET | `/screener-runs/{run_id}/candidates` | Paginated candidate results | P0 | planned (#68) |
-| GET | `/screener-runs/{run_id}/candidates/{candidate_id}` | Candidate detail and evidence | P0 | planned (#68) |
-| POST | `/backtest-runs` | Create asynchronous backtest run | P0 | planned (#68) |
-| GET | `/backtest-runs` | List prior backtest runs | P1 | planned (#68) |
-| GET | `/backtest-runs/{run_id}` | Backtest metadata and metrics | P0 | planned (#68) |
-| GET | `/backtest-runs/{run_id}/trades` | Paginated trades | P0 | planned (#68) |
-| GET | `/backtest-runs/{run_id}/trades/{trade_id}` | Trade detail | P1 | planned (#68) |
-| GET | `/jobs/{job_id}` | Job status and progress | P0 | planned (#68) |
-| POST | `/jobs/{job_id}/cancel` | Request cooperative cancellation | P0 | planned (#68) |
+| POST | `/screener-runs` | Create asynchronous screener run | P0 | implemented (#68) |
+| GET | `/screener-runs` | List prior screener runs | P1 | implemented (#68) |
+| GET | `/screener-runs/{run_id}` | Screener run metadata/status/summary | P0 | implemented (#68) |
+| GET | `/screener-runs/{run_id}/candidates` | Paginated candidate results | P0 | implemented (#68) |
+| GET | `/screener-runs/{run_id}/candidates/{candidate_id}` | Candidate detail and evidence | P0 | implemented (#68) |
+| POST | `/backtest-runs` | Create asynchronous backtest run | P0 | implemented (#68) |
+| GET | `/backtest-runs` | List prior backtest runs | P1 | implemented (#68) |
+| GET | `/backtest-runs/{run_id}` | Backtest metadata and metrics | P0 | implemented (#68) |
+| GET | `/backtest-runs/{run_id}/trades` | Paginated trades | P0 | implemented (#68) |
+| GET | `/backtest-runs/{run_id}/trades/{trade_id}` | Trade detail | P1 | implemented (#68) |
+| GET | `/jobs/{job_id}` | Job status and progress | P0 | implemented (#68) |
+| POST | `/jobs/{job_id}/cancel` | Request cooperative cancellation | P0 | implemented (#68) |
 | GET | `/instruments/{instrument_id}/bars` | Historical chart bars from a specific snapshot | P0 | planned (#158) |
 | GET | `/screener-runs/{run_id}/candidates/{candidate_id}/overlays` | Backend-computed candidate chart annotations | P0 | planned (#158) |
 | GET | `/backtest-runs/{run_id}/trades/{trade_id}/overlays` | Backend-computed trade chart annotations | P1 | planned (#158) |
@@ -375,6 +375,8 @@ Use a stable `instrument_id` as the API identity. Ticker is a display/search att
 
 `POST /screener-runs` creates a background job and a screener-run resource.
 
+Implemented by #68. Request and response schemas are the `ScreenerRunCreate`, `RunCreatedOut`, `ScreenerRunOut`, `ScreenerRunPageOut`, `CandidatePageOut` and `CandidateDetailOut` components of `docs/openapi.json`; storage, cursor, idempotency and error rules are in [ADR-035](decisions/ADR-035-run-endpoints-storage.md). The body is exactly `snapshot_id`, `as_of_date`, `rule_set_version_id`; unknown fields are `422`. `GET /screener-runs` lists runs newest first (`created_at` desc, `run_id` tie-break) with an optional `status` filter, so the latest finished run is `GET /screener-runs?status=succeeded&limit=1`. While the job has not succeeded, `counts_by_state`, `evaluated` and `facets` are `null`, and the candidate endpoints answer `409 RUN_NOT_COMPLETED`.
+
 The run summary, candidate list, candidate detail and overlay shapes are defined in [ADR-016](decisions/ADR-016-screener-candidate-schema.md) and are not repeated here.
 
 The request must identify:
@@ -397,6 +399,8 @@ The response is `202 Accepted` and includes `run_id`, `job_id`, current job stat
 ### 6.5 Backtest runs
 
 `POST /backtest-runs` creates a background job and a backtest-run resource.
+
+Implemented by #68. The body is exactly `snapshot_id`, `start_date`, `end_date`, `rule_set_version_id`, `execution_model_version_id` (no cost overrides; the execution model version names the cost model). The summary, metrics and trade schemas (`BacktestRunOut`, `TradePageOut`, `TradeDetailOut`) are fixed in [ADR-035](decisions/ADR-035-run-endpoints-storage.md): trade fields are the `trades.parquet` columns, `sort_by` is `signal_date` (default), `ticker`, `r_multiple` (by `net_r`), `entry_date` or `exit_date`, tie-break `trade_id`. Artifact references and checksums are #69.
 
 The request must identify:
 
@@ -477,7 +481,7 @@ Required fields:
 | `attempt` | Current execution attempt |
 | `max_attempts` | Configured retry limit |
 | `result` | Resource type, resource ID, and result URL when `succeeded`, otherwise null; the result link exists only for a `succeeded` job |
-| `error` | Stable error code (for example `LEASE_EXPIRED`, `INTERNAL_ERROR`) when `failed` or retrying after a failed attempt. Messages, paths and params are never stored or returned; the full error goes to the worker log (ADR-033) |
+| `error` | `{"code": ...}` with a stable error code (for example `LEASE_EXPIRED`, `INTERNAL_ERROR`) when `failed`, otherwise null (#68). Messages, paths and params are never stored or returned; the full error goes to the worker log (ADR-033) |
 | `cancellation_requested_at` | UTC timestamp or null |
 
 Never expose internal worker hostnames, process IDs (`worker_id` is internal), stack traces, or filesystem paths in the public job resource. Lifecycle, retry, lease and cancel behaviour in 7.2 and 7.4 to 7.6 follows [ADR-033](decisions/ADR-033-job-queue-and-worker.md); where this draft differed, the difference is listed in [ADR-034](decisions/ADR-034-api-spec-v1.md).
@@ -554,7 +558,7 @@ Execution semantics are **at-least-once**, not exactly-once. A worker may restar
 
 - A `queued` or `retrying` job becomes `cancelled` at once, without starting.
 - A `running` job transitions to `cancel_requested` and stops at safe checkpoints.
-- A job in a terminal state (`succeeded`, `failed`, `cancelled`) is returned unchanged and reported as already terminal; how this maps to an HTTP status and error code is fixed by #68.
+- A job in a terminal state (`succeeded`, `failed`, `cancelled`) is left unchanged and the request answers `409 JOB_NOT_CANCELLABLE` (#68, ADR-035). `queued`/`retrying` answer `200` with `cancelled`; `running` and `cancel_requested` answer `200` with `cancel_requested`. No request body.
 - Late result rule: if a handler returns a result after `cancel_requested` was set, the job ends `cancelled` and the result is not linked, because a result the user cancelled must not appear as published.
 - Cancellation must not leave a partially written artifact marked as a completed result.
 - Return the current job state; do not promise instantaneous cancellation.
@@ -681,6 +685,8 @@ Rules:
 
 Do not use idempotency keys as a substitute for domain-level duplicate detection where that is required.
 
+Implemented by #68 ([ADR-035](decisions/ADR-035-run-endpoints-storage.md)): the key is 1 to 255 printable ASCII characters (else `422`); records are scoped to the owner (a constant until #75) and expire after `SCREENER_IDEMPOTENCY_TTL_SECONDS` (default 24 hours), after which the key is unknown; a replay returns the original `job_id`, `run_id`, `Location` and `created_at` with the current job `status`; the same key on the other creation endpoint is `409 IDEMPOTENCY_CONFLICT`; same-key requests are serialized by a database lock.
+
 ---
 
 ## 10. Standard error contract
@@ -725,7 +731,7 @@ For field validation errors, include a safe `errors` array with field paths and 
 
 ### 10.3 Stable error codes
 
-This is the target list. The code enum in `src/screener/api/errors.py` currently holds `BAD_REQUEST`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `VALIDATION_ERROR` and `INTERNAL_ERROR`, and grows with each endpoint that needs a new code. At minimum, define codes for:
+This is the target list. The code enum in `src/screener/api/errors.py` holds `BAD_REQUEST`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `VALIDATION_ERROR`, `INTERNAL_ERROR` and, since #68, `RESOURCE_NOT_FOUND`, `SNAPSHOT_NOT_FOUND`, `SNAPSHOT_INVALID`, `RULE_VERSION_NOT_FOUND`, `EXECUTION_MODEL_NOT_FOUND`, `RUN_HANDLER_NOT_AVAILABLE`, `IDEMPOTENCY_CONFLICT`, `JOB_NOT_CANCELLABLE`, `RUN_NOT_COMPLETED`, `INVALID_CURSOR` and `JOB_QUEUE_UNAVAILABLE` (mapping table: [ADR-035](decisions/ADR-035-run-endpoints-storage.md)). It grows with each endpoint that needs a new code. At minimum, define codes for:
 
 - `AUTHENTICATION_REQUIRED`;
 - `ACCESS_TOKEN_INVALID`;
@@ -789,7 +795,9 @@ Point-in-time status is a set of labels, not one value. The API returns `pit: {l
 - `labels`: the domain `PitLabel` values verbatim (for example `SURVIVORSHIP_BIASED`, `GICS_HISTORICAL_UNAVAILABLE`, `PIT_COMPLETE`). Labels combine; the UI renders them from data and hard-codes nothing about PIT;
 - `limitations`: array of clear limitation texts or codes.
 
-The draft's single `pit_assessment` value (`point_in_time_complete`, `point_in_time_partial`, `current_universe_only`, `survivorship_biased`, `unverified`) is not used. It has no one-to-one mapping to the label set; [ADR-034](decisions/ADR-034-api-spec-v1.md) records it as rejected.
+- `status`: a summary derived from the labels for display (#68, [ADR-035](decisions/ADR-035-run-endpoints-storage.md)): `unverified` when the labels are unknown, `survivorship_biased` when `SURVIVORSHIP_BIASED` is present, `point_in_time_partial` when `PIT_PARTIAL` is present, `point_in_time_complete` only for `PIT_COMPLETE` alone with no limitation, otherwise `unverified`. The labels stay the source; `status` never replaces them.
+
+The draft's single `pit_assessment` value as the only PIT field is not used ([ADR-034](decisions/ADR-034-api-spec-v1.md)); ADR-035 brings back its values only as the derived `pit.status` above. `current_universe_only` is not produced.
 
 Where known, the response also carries coverage fields:
 
@@ -822,7 +830,7 @@ Use unambiguous values:
 - `split_adjusted`;
 - `split_and_dividend_adjusted`.
 
-These are API values. The domain `AdjustmentMode` maps `raw` to `provider_native` and `split_adjusted` to `split_adjusted`; `total_return` has no API value, and no domain mode produces `split_and_dividend_adjusted` in v1 (it stays in the enum because ADR-016 lists it). The mapping lives in the API layer only ([ADR-034](decisions/ADR-034-api-spec-v1.md)).
+These are API values. The domain `AdjustmentMode` maps `raw` to `provider_native`, `split_adjusted` to `split_adjusted` and `total_return` to `split_and_dividend_adjusted`. The mapping lives in the API layer only, in one table (`screener.api.enum_mapping`); ADR-035 amends ADR-034 on `total_return` as the groomed #68 requires.
 
 Do not use `total_return` as a generic synonym for an adjusted OHLC series. Total-return performance is a return-calculation convention and must be documented separately from the price-series adjustment mode.
 
@@ -1037,7 +1045,7 @@ The API is not complete merely because endpoints return JSON. The following test
 - Implement idempotent job creation, status polling, retries, and cancellation.
 - Add tests for restart recovery and duplicate prevention.
 
-### Phase C — screener and backtest API (planned, #68)
+### Phase C — screener and backtest API (done by #68)
 
 - Implement screener run creation and candidate queries.
 - Implement backtest run creation, summaries, and trades.
