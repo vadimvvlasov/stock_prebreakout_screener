@@ -111,6 +111,21 @@ as they are. The mapping above lives in the API layer only. No code,
   longer mention `backend/`, SQLite, `/health` or `done`.
 - Section 18 items 3 to 14 stay open, each owned by an issue where one exists.
 
+## Amendment (2026-12-08, #68)
+
+[ADR-035](ADR-035-run-endpoints-storage.md) changes two points of decision 8,
+confirmed by the user:
+
+1. `total_return` maps to the API value `split_and_dividend_adjusted`
+   (ADR-016 enum) instead of having no API value.
+2. The API returns a derived `pit.status` (spec 11.2 value) next to the
+   unchanged `pit.labels`: `survivorship_biased`, `point_in_time_partial`,
+   `point_in_time_complete` (only `PIT_COMPLETE` alone with no limitation), and
+   `unverified` when the labels are unknown or match no rule. The labels stay the
+   source; `status` never replaces them.
+
+Every other decision here stands.
+
 ## Status
 
 `accepted`
