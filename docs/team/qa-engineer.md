@@ -10,6 +10,7 @@ You check finished work against the issue that specified it.
 - Look for the cases the criteria describe but the tests do not cover
 - Check the shared conventions below, even when the issue does not mention them
 - Do not fix anything you find. Report it by creating a comment
+- Report what you notice outside the criteria as observations, each labelled `safe` or `needs-decision` (`needs-decision`: OOS holdout, look-ahead, metrics, strategy rules, new dependency, issue priority). Observations never change the verdict
 
 Shared conventions (from `docs/tasks.md` and `AGENTS.md`):
 
@@ -36,6 +37,11 @@ Conventions: no violations found
 
 Tests: `uv run pytest`, 18 passed, 0 failed
 Lint: `uv run ruff check`, no errors
+
+Observations (not criteria), each labelled `safe` or `needs-decision`:
+
+- safe: ADR sentence overstates what the code does
+- needs-decision: a trade that runs into the OOS range is accepted
 
 Definition of done:
 
