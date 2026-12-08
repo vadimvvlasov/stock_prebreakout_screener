@@ -11,6 +11,24 @@ uv run pytest         # run tests
 uv run ruff check     # lint
 ```
 
+## API
+
+FastAPI app under `src/screener/api/`.
+
+```bash
+uv run screener-api                  # serve on 127.0.0.1:8000
+curl localhost:8000/api/v1/health/live
+uv run screener-api export-openapi   # regenerate docs/openapi.json
+```
+
+Settings come from environment variables: `SCREENER_HOST`, `SCREENER_PORT`,
+`SCREENER_LOG_LEVEL`, `SCREENER_CORS_ORIGINS` (comma-separated; empty means no
+origin is allowed). An invalid value stops startup with a message naming the
+variable. Errors are `application/problem+json` (RFC 9457).
+
+Do not expose the app beyond localhost until Cloudflare Access verification
+(#75) is in place: the health routes are unauthenticated.
+
 ## Visualization Notebooks
 
 Interactive [marimo](https://marimo.io) notebooks for exploring screener features:
