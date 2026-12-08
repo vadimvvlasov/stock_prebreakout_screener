@@ -35,23 +35,21 @@ def test_help_flag_lists_all_commands_and_exits_zero(capsys):
         assert command in captured.out
 
 
-@pytest.mark.parametrize("group", ["backtest"])
-def test_group_without_subcommand_prints_help_and_returns_zero(group, capsys):
-    code = main([group])
+def test_backtest_group_without_subcommand_lists_reproduce_and_returns_zero(capsys):
+    code = main(["backtest"])
 
     out = capsys.readouterr().out
     assert code == 0
-    assert f"usage: screener {group}" in out
-    assert "No commands exist yet" in out
+    assert "usage: screener backtest" in out
+    assert "reproduce" in out
 
 
-@pytest.mark.parametrize("group", ["backtest"])
-def test_group_help_flag_prints_help_and_exits_zero(group, capsys):
-    code, captured = run_expecting_exit([group, "--help"], capsys)
+def test_backtest_group_help_flag_prints_help_and_exits_zero(capsys):
+    code, captured = run_expecting_exit(["backtest", "--help"], capsys)
 
     assert code == 0
-    assert f"usage: screener {group}" in captured.out
-    assert "No commands exist yet" in captured.out
+    assert "usage: screener backtest" in captured.out
+    assert "reproduce" in captured.out
 
 
 def test_no_arguments_prints_top_level_help_and_returns_two(capsys):

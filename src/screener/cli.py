@@ -49,6 +49,16 @@ from screener.data.snapshot_freeze import (
 from screener.data.snapshot_verify import SnapshotVerifyError, verify
 from screener.data.yfinance_adapter import FetchFunction, yfinance_fetch
 from screener.domain.enums import AdjustmentMode
+from screener.execution.experiment_manifest import (
+    GitInfoProvider,
+    LocalFileStore,
+    SubprocessGit,
+)
+from screener.execution.reproducibility_check import (
+    ReproducibilityError,
+    Rerun,
+    check_reproducibility,
+)
 from screener.execution.screen_scan import (
     ScreenError,
     format_header,
@@ -219,8 +229,85 @@ SCREEN_REGISTRARS: list[Registrar] = [make_screen_run_registrar(default_services
 _register_screen = make_screen_registrar(SCREEN_REGISTRARS)
 
 
-def _register_backtest(subparsers) -> None:
-    _register_placeholder_group(subparsers, "backtest", "Run backtests")
+def unwired_rerun(config, snapshot_dir, out_dir) -> None:
+    """Default re-run until the real backtest is wired to the CLI (#247)."""
+    raise NotImplementedError("the real backtest re-run is not wired yet (#247)")
+
+
+def make_backtest_reproduce_registrar(
+    rerun: Rerun, git_factory: Callable[[], GitInfoProvider]
+) -> Registrar:
+    """Registrar of ``backtest reproduce``; re-run function and git are injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "reproduce",
+            help="re-run a finished run from its manifest and compare output hashes",
+        )
+        parser.add_argument("run_dir", type=Path, help="finished run directory")
+        parser.add_argument(
+            "--out", type=Path, help="empty directory for the re-run (default: temp)"
+        )
+        parser.add_argument(
+            "--snapshots-root",
+            type=Path,
+            default=Path("data/snapshots"),
+            help="snapshots directory (default: data/snapshots)",
+        )
+        parser.add_argument(
+            "--lock-path",
+            type=Path,
+            default=Path("uv.lock"),
+            help="current uv.lock to compare (default: uv.lock)",
+        )
+        parser.set_defaults(
+            handler=lambda args: _run_backtest_reproduce(args, rerun, git_factory)
+        )
+
+    return register
+
+
+def _run_backtest_reproduce(
+    args: argparse.Namespace,
+    rerun: Rerun,
+    git_factory: Callable[[], GitInfoProvider],
+) -> int:
+    try:
+        report = check_reproducibility(
+            args.run_dir,
+            rerun,
+            store=LocalFileStore(),
+            git=git_factory(),
+            snapshots_root=args.snapshots_root,
+            lock_path=args.lock_path,
+            out_dir=args.out,
+        )
+    except ReproducibilityError as error:
+        print(f"error: {type(error).__name__}: {error}", file=sys.stderr)
+        return error.exit_code
+    print(report.render_text())
+    return report.exit_code
+
+
+def make_backtest_registrar(registrars: Sequence[Registrar]) -> Registrar:
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "backtest",
+            help="Run backtests",
+            description="Run backtests.",
+        )
+        parser.set_defaults(handler=lambda args, p=parser: _print_help(p))
+        commands = parser.add_subparsers(dest="backtest_command", metavar="<command>")
+        for register_command in registrars:
+            register_command(commands)
+
+    return register
+
+
+BACKTEST_REGISTRARS: list[Registrar] = [
+    make_backtest_reproduce_registrar(unwired_rerun, lambda: SubprocessGit(Path.cwd()))
+]
+_register_backtest = make_backtest_registrar(BACKTEST_REGISTRARS)
 
 
 def _utc_now() -> datetime:
