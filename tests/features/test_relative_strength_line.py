@@ -134,11 +134,7 @@ def test_all_benchmarks_pass_gives_passed():
     assert r.stock_valid is True
     c = r.benchmarks["sector"]
     assert (c.status, c.distance_ok, c.slope_ok, c.bonus, c.passed) == (
-        "ok",
-        True,
-        True,
-        True,
-        True,
+        "ok", True, True, True, True,
     )
 
 
