@@ -14,12 +14,22 @@ Orchestrator
 The main session is the orchestrator. It launches the PM, the engineer
 and QA as subagents. It does not groom, implement or test itself.
 
+Roles are defined as agents in `.claude/agents/` (`pm`, `software-engineer`,
+`qa-engineer`). Each sets its own model, effort and tools and points to its
+role file and the documents to read. Launch them with that `subagent_type`.
+
 Subagents have no memory of this session. Every subagent prompt contains:
 
 - the issue number and the branch name
-- the role file to follow
-- the documents to read: `AGENTS.md`, `docs/tasks.md`, `docs/testing-guidelines.md`,
-  and `docs/design-system.md` if the task touches the UI
+- `docs/design-system.md` as a document to read, only if the task touches the UI
+
+Model and effort (token economy without losing the quality gate):
+
+- PM: sonnet, medium. Engineer: sonnet, medium. QA: sonnet, high
+- Raise the engineer to opus for tasks with subtle correctness risk
+  (look-ahead, walk-forward, splitting, metrics). Never lower QA below the engineer
+- On QA FAIL, continue the same engineer with `SendMessage` instead of
+  starting a new one. Always start QA fresh, it must stay independent
 
 State lives in the issue comments, not in the orchestrator's context.
 
