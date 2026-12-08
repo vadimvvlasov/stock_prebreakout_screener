@@ -37,3 +37,27 @@ def test_from_env_port_boundaries_accepted():
 def test_from_env_invalid_log_level_names_variable():
     with pytest.raises(SettingsError, match="SCREENER_LOG_LEVEL"):
         Settings.from_env({"SCREENER_LOG_LEVEL": "loud"})
+
+
+def test_from_env_health_settings_default_to_3_and_30_seconds():
+    settings = Settings.from_env({})
+    assert (settings.health_probe_timeout_seconds, settings.worker_stale_after_seconds) == (3, 30)
+
+
+def test_from_env_reads_health_settings():
+    settings = Settings.from_env(
+        {
+            "SCREENER_HEALTH_PROBE_TIMEOUT_SECONDS": "5",
+            "SCREENER_WORKER_STALE_AFTER_SECONDS": "1",
+        }
+    )
+    assert (settings.health_probe_timeout_seconds, settings.worker_stale_after_seconds) == (5, 1)
+
+
+@pytest.mark.parametrize(
+    "name", ["SCREENER_HEALTH_PROBE_TIMEOUT_SECONDS", "SCREENER_WORKER_STALE_AFTER_SECONDS"]
+)
+@pytest.mark.parametrize("value", ["0", "-1", "abc", "2.5"])
+def test_from_env_invalid_health_setting_names_variable(name, value):
+    with pytest.raises(SettingsError, match=name):
+        Settings.from_env({name: value})

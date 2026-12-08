@@ -17,6 +17,7 @@ from screener.db.migrate import apply_migrations
 from screener.jobs.clock import SystemClock
 from screener.jobs.postgres_queue import PostgresJobQueue
 from screener.services.handlers import build_production_handler_registry
+from screener.worker.liveness import PostgresWorkerLiveness
 from screener.worker.loop import Worker
 from screener.worker.runner import JobRunner
 from screener.worker.settings import WorkerSettings, WorkerSettingsError
@@ -30,7 +31,8 @@ def build_worker(settings: WorkerSettings, pool: ConnectionPool) -> Worker:
     registry = build_production_handler_registry()
     runner = JobRunner(store, registry, settings.policy, clock)
     worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-    return Worker(store, runner, settings.policy, settings, worker_id)
+    liveness = PostgresWorkerLiveness(pool.connection, clock)
+    return Worker(store, runner, settings.policy, settings, worker_id, liveness)
 
 
 def _parser() -> argparse.ArgumentParser:

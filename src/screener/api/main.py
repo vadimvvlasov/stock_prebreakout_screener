@@ -11,6 +11,7 @@ from pathlib import Path
 import uvicorn
 
 from screener.api.app import create_app
+from screener.api.health import HealthProbe
 from screener.api.settings import Settings, SettingsError
 from screener.services.bundle import ApiServices
 
@@ -35,9 +36,11 @@ def _parser() -> argparse.ArgumentParser:
 def main(
     argv: Sequence[str] | None = None,
     services_factory: Callable[[Settings], ApiServices | None] | None = None,
+    probes_factory: Callable[[Settings], Sequence[HealthProbe]] | None = None,
 ) -> int:
-    """``services_factory`` comes from the composition root (``screener.server``);
-    without it the app is served unwired (run and job routes answer 503)."""
+    """``services_factory`` and ``probes_factory`` come from the composition root
+    (``screener.server``); without them the app is served unwired (run and job
+    routes answer 503, readiness components report ``unknown``)."""
     args = _parser().parse_args(argv)
     try:
         settings = Settings.from_env(os.environ)
@@ -49,8 +52,9 @@ def main(
         return 0
     logging.basicConfig(level=settings.log_level, format="%(message)s")
     services = services_factory(settings) if services_factory else None
+    probes = probes_factory(settings) if probes_factory else None
     uvicorn.run(
-        create_app(settings, services=services),
+        create_app(settings, probes=probes, services=services),
         host=settings.host,
         port=settings.port,
         log_level=settings.log_level.lower(),

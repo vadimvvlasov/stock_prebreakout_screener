@@ -36,3 +36,13 @@ def test_console_script_passes_production_wiring(monkeypatch):
     monkeypatch.delenv("SCREENER_DATABASE_URL", raising=False)
     assert main.main([]) == 0
     assert calls["app"].state.services is not None
+
+
+def test_console_script_passes_production_probes(monkeypatch):
+    calls = {}
+    monkeypatch.setattr(main.api_main.uvicorn, "run", lambda app, **kw: calls.update(app=app))
+    monkeypatch.setenv("SCREENER_DATABASE_URL", "postgresql://u:p@127.0.0.1:1/x")
+    monkeypatch.setattr(main, "production_services", lambda settings: None)
+    assert main.main([]) == 0
+    response = TestClient(calls["app"]).get("/api/v1/health/ready")
+    assert response.json()["components"]["database"] == "unavailable"

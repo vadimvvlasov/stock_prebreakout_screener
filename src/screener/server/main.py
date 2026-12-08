@@ -2,7 +2,8 @@
 
 Production registers no handler, rule set or execution model (#254, #157), so
 creation answers 503 ``RUN_HANDLER_NOT_AVAILABLE`` and no job is created.
-With ``SCREENER_DATABASE_URL`` set, job and run reads use PostgreSQL.
+With ``SCREENER_DATABASE_URL`` set, job and run reads use PostgreSQL and
+``/health/ready`` probes the database and worker liveness (ADR-037).
 """
 
 from collections.abc import Sequence
@@ -13,6 +14,7 @@ from psycopg_pool import ConnectionPool
 
 from screener.api import main as api_main
 from screener.api.settings import Settings
+from screener.server.probes import production_probes
 from screener.server.wiring import build_services
 from screener.services.bundle import ApiServices
 from screener.services.handlers import build_production_handler_registry
@@ -43,7 +45,9 @@ def production_services(settings: Settings) -> ApiServices | None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    return api_main.main(argv, services_factory=production_services)
+    return api_main.main(
+        argv, services_factory=production_services, probes_factory=production_probes
+    )
 
 
 if __name__ == "__main__":

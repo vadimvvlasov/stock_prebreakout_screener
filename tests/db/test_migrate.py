@@ -24,38 +24,38 @@ def test_load_migrations_ships_0001_jobs_in_order():
     assert migrations[0].name == "jobs"
 
 
-def test_load_migrations_ships_0001_to_0005_without_gaps():
+def test_load_migrations_ships_0001_to_0006_without_gaps():
     assert [(m.version, m.name) for m in load_migrations()] == [
         (1, "jobs"), (2, "runs"), (3, "strategy_profiles"), (4, "artifact_links"),
-        (5, "audit_events"),
+        (5, "audit_events"), (6, "worker_heartbeats"),
     ]
 
 
 def test_apply_migrations_first_run_creates_all_tables(blank_db_url):
     source = connection_source(blank_db_url)
-    assert apply_migrations(source) == [1, 2, 3, 4, 5]
+    assert apply_migrations(source) == [1, 2, 3, 4, 5, 6]
     assert _tables(source) == {
         "schema_version", "jobs", "runs", "screener_candidates", "backtest_trades",
         "idempotency_keys", "strategy_profiles", "strategy_profile_versions",
-        "artifact_links", "audit_events",
+        "artifact_links", "audit_events", "worker_heartbeats",
     }
 
 
-def test_apply_migrations_lists_versions_1_to_5_with_names(blank_db_url):
+def test_apply_migrations_lists_versions_1_to_6_with_names(blank_db_url):
     source = connection_source(blank_db_url)
     apply_migrations(source)
     with source() as conn:
         rows = conn.execute("SELECT version, name FROM schema_version ORDER BY version").fetchall()
     assert rows == [
         (1, "jobs"), (2, "runs"), (3, "strategy_profiles"), (4, "artifact_links"),
-        (5, "audit_events"),
+        (5, "audit_events"), (6, "worker_heartbeats"),
     ]
 
 
-def test_apply_migrations_at_version_2_applies_only_3_to_5(blank_db_url):
+def test_apply_migrations_at_version_2_applies_only_3_to_6(blank_db_url):
     source = connection_source(blank_db_url)
     assert apply_migrations(source, load_migrations()[:2]) == [1, 2]
-    assert apply_migrations(source) == [3, 4, 5]
+    assert apply_migrations(source) == [3, 4, 5, 6]
 
 
 def test_apply_migrations_second_run_changes_nothing(blank_db_url):
@@ -72,12 +72,12 @@ def test_apply_migrations_second_run_changes_nothing(blank_db_url):
 def test_failed_migration_leaves_no_half_applied_state(blank_db_url):
     source = connection_source(blank_db_url)
     apply_migrations(source)
-    broken = Migration(6, "broken", "CREATE TABLE half_done (x int); SELECT 1/0;")
+    broken = Migration(7, "broken", "CREATE TABLE half_done (x int); SELECT 1/0;")
     with pytest.raises(psycopg.errors.DivisionByZero):
         apply_migrations(source, [*load_migrations(), broken])
     with source() as conn:
         versions = conn.execute("SELECT version FROM schema_version").fetchall()
-    assert sorted(versions) == [(1,), (2,), (3,), (4,), (5,)]
+    assert sorted(versions) == [(1,), (2,), (3,), (4,), (5,), (6,)]
     assert "half_done" not in _tables(source)
 
 
@@ -92,3 +92,14 @@ def test_load_migrations_bad_file_name_raises(tmp_path):
     (tmp_path / "jobs.sql").write_text("SELECT 1;")
     with pytest.raises(MigrationError):
         load_migrations(tmp_path)
+
+
+def test_worker_heartbeats_rejects_second_row_for_same_worker(db):
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO worker_heartbeats VALUES ('w1', '2026-01-05Z', '2026-01-05Z')"
+        )
+    with pytest.raises(psycopg.errors.UniqueViolation), db() as conn:
+        conn.execute(
+            "INSERT INTO worker_heartbeats VALUES ('w1', '2026-01-06Z', '2026-01-06Z')"
+        )

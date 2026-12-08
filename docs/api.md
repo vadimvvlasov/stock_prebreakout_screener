@@ -1,7 +1,7 @@
 # API Specification
 
 **Version:** 1.0  
-**Status:** v1 contract, adopted by [ADR-034](decisions/ADR-034-api-spec-v1.md). Implemented so far: `/api/v1/health/live` and `/api/v1/health/ready` (#65), the service layer (#66), the job queue and worker (#67), and the screener-run, backtest-run and job endpoints (#68, [ADR-035](decisions/ADR-035-run-endpoints-storage.md)). Everything else is planned; the Status column in section 6 and the phases in section 17 name the owning issue  
+**Status:** v1 contract, adopted by [ADR-034](decisions/ADR-034-api-spec-v1.md). Implemented so far: `/api/v1/health/live` and `/api/v1/health/ready` (#65, real probes #271), the service layer (#66), the job queue and worker (#67), and the screener-run, backtest-run and job endpoints (#68, [ADR-035](decisions/ADR-035-run-endpoints-storage.md)). Everything else is planned; the Status column in section 6 and the phases in section 17 name the owning issue  
 **Scope:** Stock Pre-breakout Screener, backtesting, market-data charts, and background jobs  
 **Architecture:** Single FastAPI application + separate Python worker + PostgreSQL-backed job queue  
 **Cost constraint:** Zero-budget-first. Use the existing local server and free/open-source services; no paid queue, hosted database, API gateway, monitoring platform, or authentication provider is required.
@@ -355,7 +355,7 @@ Example shape:
 }
 ```
 
-Allowed component states: `ready`, `degraded`, `unavailable`, `unknown`. The overall `status` is the worst component state. This matches `src/screener/api/health.py`; until the database and worker (#67) probes are wired in, both components report `unknown`.
+Allowed component states: `ready`, `degraded`, `unavailable`, `unknown`. The overall `status` is the worst component state (`src/screener/api/health.py`). Implemented by #271 ([ADR-037](decisions/ADR-037-worker-liveness-and-readiness-probes.md)): `database` is `ready` when a `SELECT 1` round trip succeeds and `unavailable` otherwise; `worker` is `ready` when the newest worker liveness beat is at most `SCREENER_WORKER_STALE_AFTER_SECONDS` (default 30 s) old, `degraded` when it is older or no worker ever beat, and `unknown` when the database cannot be read. Without `SCREENER_DATABASE_URL` both components are `unknown`. Each probe is bounded by `SCREENER_HEALTH_PROBE_TIMEOUT_SECONDS` (default 3 s) and probes run concurrently, so an unresponsive database still gets an answer (`unavailable`, 503) within about that time; `/health/live` runs no probe. The body and logs never contain a connection string, host name, error text or path.
 
 ### 6.2 Data status and snapshots
 
