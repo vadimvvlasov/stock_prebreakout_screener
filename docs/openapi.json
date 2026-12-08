@@ -1,16 +1,1348 @@
 {
   "components": {
     "schemas": {
+      "ApiAdjustmentMode": {
+        "enum": [
+          "provider_native",
+          "split_adjusted",
+          "split_and_dividend_adjusted"
+        ],
+        "title": "ApiAdjustmentMode",
+        "type": "string"
+      },
+      "ApiDataKind": {
+        "enum": [
+          "market",
+          "synthetic"
+        ],
+        "title": "ApiDataKind",
+        "type": "string"
+      },
+      "BacktestMetricsOut": {
+        "additionalProperties": false,
+        "description": "ADR-024 definitions over closed trades; null when there is none.",
+        "properties": {
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sessions with an open trade. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Exposure"
+          },
+          "gross_r_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean gross result. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Gross R Mean"
+          },
+          "gross_r_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median gross result. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Gross R Median"
+          },
+          "holding_days_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trading sessions held, mean.",
+            "title": "Holding Days Mean"
+          },
+          "holding_days_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trading sessions held, median.",
+            "title": "Holding Days Median"
+          },
+          "max_drawdown_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Largest fall of cumulative net R from a running peak. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Max Drawdown R"
+          },
+          "net_r_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean net result. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Net R Mean"
+          },
+          "net_r_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median net result. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Net R Median"
+          },
+          "net_return_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean net return per trade. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Net Return Mean"
+          },
+          "stop_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Closed trades that hit the stop. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Stop Rate"
+          },
+          "target_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Closed trades that hit the target. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Target Rate"
+          },
+          "time_exit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Closed trades that timed out. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Time Exit Rate"
+          },
+          "top1_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Profit share of the best ticker. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Top1 Share"
+          },
+          "top5_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Profit share of the best 5 tickers. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Top5 Share"
+          }
+        },
+        "required": [
+          "target_rate",
+          "stop_rate",
+          "time_exit_rate",
+          "net_r_mean",
+          "net_r_median",
+          "gross_r_mean",
+          "gross_r_median",
+          "net_return_mean",
+          "holding_days_mean",
+          "holding_days_median",
+          "max_drawdown_r",
+          "exposure",
+          "top1_share",
+          "top5_share"
+        ],
+        "title": "BacktestMetricsOut",
+        "type": "object"
+      },
+      "BacktestRunCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "execution_model_version_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Execution Model Version Id",
+            "type": "string"
+          },
+          "rule_set_version_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Rule Set Version Id",
+            "type": "string"
+          },
+          "snapshot_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "start_date",
+          "end_date",
+          "rule_set_version_id",
+          "execution_model_version_id"
+        ],
+        "title": "BacktestRunCreate",
+        "type": "object"
+      },
+      "BacktestRunOut": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeCountsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until succeeded."
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "execution_model_version_id": {
+            "title": "Execution Model Version Id",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BacktestMetricsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until succeeded."
+          },
+          "outcome_counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeCountsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until succeeded."
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "rule_set_version_id": {
+            "title": "Rule Set Version Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "trade_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rows (signals); null until succeeded.",
+            "title": "Trade Count"
+          }
+        },
+        "required": [
+          "run_id",
+          "job_id",
+          "status",
+          "start_date",
+          "end_date",
+          "data_through",
+          "rule_set_version_id",
+          "execution_model_version_id",
+          "created_at",
+          "provenance",
+          "trade_count",
+          "counts",
+          "outcome_counts",
+          "metrics"
+        ],
+        "title": "BacktestRunOut",
+        "type": "object"
+      },
+      "BacktestRunPageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestRunOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "BacktestRunPageOut",
+        "type": "object"
+      },
+      "BaseOut": {
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Base depth. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Depth"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "frozen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen"
+          },
+          "lowest_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Lowest Low"
+          },
+          "resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Resistance"
+          },
+          "resistance_touches": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resistance Touches"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeks"
+          }
+        },
+        "required": [
+          "start_date",
+          "end_date",
+          "weeks",
+          "depth",
+          "resistance",
+          "resistance_touches",
+          "lowest_low",
+          "frozen"
+        ],
+        "title": "BaseOut",
+        "type": "object"
+      },
+      "BenchmarkRole": {
+        "enum": [
+          "spy",
+          "sector",
+          "industry"
+        ],
+        "title": "BenchmarkRole",
+        "type": "string"
+      },
+      "BenchmarkStatus": {
+        "enum": [
+          "ok",
+          "unavailable",
+          "invalid",
+          "insufficient"
+        ],
+        "title": "BenchmarkStatus",
+        "type": "string"
+      },
+      "CandidateDetailOut": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_depth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Base depth. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Base Depth"
+          },
+          "base_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Weeks"
+          },
+          "candidate_id": {
+            "description": "Opaque, scoped to the run.",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "checks": {
+            "description": "Always the nine mandatory checks, in order.",
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Close"
+          },
+          "close_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Date"
+          },
+          "corrections": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorrectionsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distance_to_resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance from close to resistance; negative above it. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Distance To Resistance"
+          },
+          "dollar_volume_20d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "20-day average dollar volume.",
+            "title": "Dollar Volume 20D"
+          },
+          "exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange"
+          },
+          "failed_check_ids": {
+            "items": {
+              "$ref": "#/components/schemas/MandatoryCheckId"
+            },
+            "title": "Failed Check Ids",
+            "type": "array"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "instrument_id": {
+            "description": "Opaque identity; equals the ticker until #156. Never parse or display it.",
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "mandatory_passed": {
+            "title": "Mandatory Passed",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Close within the base range. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Position"
+          },
+          "price_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricePositionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "pullbacks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PullbacksOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relative_strength": {
+            "description": "Always the three roles: spy, sector, industry.",
+            "items": {
+              "$ref": "#/components/schemas/RelativeStrengthOut"
+            },
+            "title": "Relative Strength",
+            "type": "array"
+          },
+          "resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Resistance"
+          },
+          "rising_lows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RisingLowsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "$ref": "#/components/schemas/ScoreOut"
+          },
+          "score_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score points out of 100, not a probability.",
+            "title": "Score Total"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ResultState"
+          },
+          "ticker": {
+            "description": "Display only.",
+            "title": "Ticker",
+            "type": "string"
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolatilityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolumeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "candidate_id",
+          "instrument_id",
+          "ticker",
+          "name",
+          "exchange",
+          "sector",
+          "industry",
+          "state",
+          "mandatory_passed",
+          "failed_check_ids",
+          "score_total",
+          "close",
+          "close_date",
+          "dollar_volume_20d",
+          "base_weeks",
+          "base_depth",
+          "resistance",
+          "distance_to_resistance",
+          "position",
+          "checks",
+          "score",
+          "base",
+          "rising_lows",
+          "price_position",
+          "volatility",
+          "pullbacks",
+          "volume",
+          "relative_strength",
+          "corrections",
+          "provenance"
+        ],
+        "title": "CandidateDetailOut",
+        "type": "object"
+      },
+      "CandidateItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "base_depth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Base depth. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Base Depth"
+          },
+          "base_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Weeks"
+          },
+          "candidate_id": {
+            "description": "Opaque, scoped to the run.",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Close"
+          },
+          "close_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Date"
+          },
+          "distance_to_resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance from close to resistance; negative above it. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Distance To Resistance"
+          },
+          "dollar_volume_20d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "20-day average dollar volume.",
+            "title": "Dollar Volume 20D"
+          },
+          "exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange"
+          },
+          "failed_check_ids": {
+            "items": {
+              "$ref": "#/components/schemas/MandatoryCheckId"
+            },
+            "title": "Failed Check Ids",
+            "type": "array"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "instrument_id": {
+            "description": "Opaque identity; equals the ticker until #156. Never parse or display it.",
+            "title": "Instrument Id",
+            "type": "string"
+          },
+          "mandatory_passed": {
+            "title": "Mandatory Passed",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Close within the base range. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Position"
+          },
+          "resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Resistance"
+          },
+          "score_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score points out of 100, not a probability.",
+            "title": "Score Total"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ResultState"
+          },
+          "ticker": {
+            "description": "Display only.",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "instrument_id",
+          "ticker",
+          "name",
+          "exchange",
+          "sector",
+          "industry",
+          "state",
+          "mandatory_passed",
+          "failed_check_ids",
+          "score_total",
+          "close",
+          "close_date",
+          "dollar_volume_20d",
+          "base_weeks",
+          "base_depth",
+          "resistance",
+          "distance_to_resistance",
+          "position"
+        ],
+        "title": "CandidateItemOut",
+        "type": "object"
+      },
+      "CandidatePageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "CandidatePageOut",
+        "type": "object"
+      },
+      "CandidateSort": {
+        "description": "ADR-016 allowlist. ``score`` sorts by ``score_total``.",
+        "enum": [
+          "score",
+          "ticker",
+          "distance_to_resistance",
+          "base_weeks",
+          "base_depth",
+          "position",
+          "dollar_volume_20d"
+        ],
+        "title": "CandidateSort",
+        "type": "string"
+      },
+      "CheckOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/MandatoryCheckId"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display text; never derive a status from it.",
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "reason"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CheckStatus": {
+        "description": "Status of one mandatory check (ADR-016).",
+        "enum": [
+          "passed",
+          "failed",
+          "unknown",
+          "not_applicable"
+        ],
+        "title": "CheckStatus",
+        "type": "string"
+      },
+      "CorrectionBenchmarkOut": {
+        "additionalProperties": false,
+        "properties": {
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionOut"
+            },
+            "title": "Corrections",
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/components/schemas/BenchmarkRole"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "role",
+          "ticker",
+          "status",
+          "corrections"
+        ],
+        "title": "CorrectionBenchmarkOut",
+        "type": "object"
+      },
+      "CorrectionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Benchmark drawdown. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Benchmark Drawdown"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "peak_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Date"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "stock_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stock drawdown. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Stock Drawdown"
+          },
+          "trough_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trough Date"
+          }
+        },
+        "required": [
+          "peak_date",
+          "trough_date",
+          "status",
+          "benchmark_drawdown",
+          "stock_drawdown",
+          "passed"
+        ],
+        "title": "CorrectionOut",
+        "type": "object"
+      },
+      "CorrectionsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmarks": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionBenchmarkOut"
+            },
+            "title": "Benchmarks",
+            "type": "array"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "testable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Testable"
+          }
+        },
+        "required": [
+          "testable",
+          "passed",
+          "benchmarks"
+        ],
+        "title": "CorrectionsOut",
+        "type": "object"
+      },
+      "DataQualityOut": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_sessions": {
+            "title": "Expected Sessions",
+            "type": "integer"
+          },
+          "failed_symbols": {
+            "title": "Failed Symbols",
+            "type": "integer"
+          },
+          "present_sessions": {
+            "title": "Present Sessions",
+            "type": "integer"
+          },
+          "symbols": {
+            "title": "Symbols",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "symbols",
+          "failed_symbols",
+          "expected_sessions",
+          "present_sessions"
+        ],
+        "title": "DataQualityOut",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "BAD_REQUEST",
           "NOT_FOUND",
           "METHOD_NOT_ALLOWED",
           "VALIDATION_ERROR",
-          "INTERNAL_ERROR"
+          "INTERNAL_ERROR",
+          "RESOURCE_NOT_FOUND",
+          "SNAPSHOT_NOT_FOUND",
+          "SNAPSHOT_INVALID",
+          "RULE_VERSION_NOT_FOUND",
+          "EXECUTION_MODEL_NOT_FOUND",
+          "RUN_HANDLER_NOT_AVAILABLE",
+          "IDEMPOTENCY_CONFLICT",
+          "JOB_NOT_CANCELLABLE",
+          "RUN_NOT_COMPLETED",
+          "INVALID_CURSOR",
+          "JOB_QUEUE_UNAVAILABLE"
         ],
         "title": "ErrorCode",
         "type": "string"
+      },
+      "FacetsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorFacetOut"
+            },
+            "title": "Sectors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sectors"
+        ],
+        "title": "FacetsOut",
+        "type": "object"
       },
       "FieldError": {
         "properties": {
@@ -35,6 +1367,221 @@
         "title": "FieldError",
         "type": "object"
       },
+      "GroupStatus": {
+        "enum": [
+          "scored",
+          "no_input",
+          "redistributed"
+        ],
+        "title": "GroupStatus",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "JobErrorOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Stable error code only; never a message.",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "JobErrorOut",
+        "type": "object"
+      },
+      "JobOut": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "cancellation_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Requested At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Stage"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobErrorOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set only when `failed`."
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heartbeat At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "params_hash": {
+            "title": "Params Hash",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/ProgressOut"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set only when `succeeded`."
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RunType"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "params_hash",
+          "created_at",
+          "started_at",
+          "updated_at",
+          "finished_at",
+          "current_stage",
+          "progress",
+          "heartbeat_at",
+          "attempt",
+          "max_attempts",
+          "result",
+          "error",
+          "cancellation_requested_at"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "JobResultOut": {
+        "additionalProperties": false,
+        "properties": {
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_type",
+          "run_id",
+          "url"
+        ],
+        "title": "JobResultOut",
+        "type": "object"
+      },
+      "JobStatus": {
+        "description": "ADR-033 job statuses; ``done`` does not exist.",
+        "enum": [
+          "queued",
+          "running",
+          "retrying",
+          "cancel_requested",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
       "LiveResponse": {
         "properties": {
           "status": {
@@ -44,6 +1591,205 @@
           }
         },
         "title": "LiveResponse",
+        "type": "object"
+      },
+      "MandatoryCheckId": {
+        "description": "Mandatory check ids. Declaration order is the ADR-016 order.",
+        "enum": [
+          "price_liquidity",
+          "prior_impulse",
+          "base_window",
+          "resistance",
+          "rising_lows",
+          "price_position",
+          "outperformance",
+          "rs_line",
+          "correction_resilience"
+        ],
+        "title": "MandatoryCheckId",
+        "type": "string"
+      },
+      "OutcomeCountsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "stop": {
+            "title": "Stop",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "time_exit": {
+            "title": "Time Exit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "stop",
+          "time_exit"
+        ],
+        "title": "OutcomeCountsOut",
+        "type": "object"
+      },
+      "PageInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque; pass back unchanged as `cursor`.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "limit",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "PageInfo",
+        "type": "object"
+      },
+      "PitLabel": {
+        "description": "Point-in-time data labels. Declaration order is the canonical order.",
+        "enum": [
+          "PIT_COMPLETE",
+          "PIT_PARTIAL",
+          "SURVIVORSHIP_BIASED",
+          "DATA_COVERAGE_INCOMPLETE",
+          "GICS_HISTORICAL_UNAVAILABLE"
+        ],
+        "title": "PitLabel",
+        "type": "string"
+      },
+      "PitOut": {
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PitLabel"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Domain PIT labels as they are (ADR-016); null when the snapshot did not say.",
+            "title": "Labels"
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitations"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PitStatus",
+            "description": "Spec 11.2 summary derived from `labels` (ADR-035)."
+          }
+        },
+        "required": [
+          "labels",
+          "limitations",
+          "status"
+        ],
+        "title": "PitOut",
+        "type": "object"
+      },
+      "PitStatus": {
+        "description": "Spec 11.2 summary value, derived from the labels (ADR-035).",
+        "enum": [
+          "point_in_time_complete",
+          "point_in_time_partial",
+          "survivorship_biased",
+          "unverified"
+        ],
+        "title": "PitStatus",
+        "type": "string"
+      },
+      "PricePositionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "above_resistance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above Resistance"
+          },
+          "distance_to_resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance from close to resistance; negative above it. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Distance To Resistance"
+          },
+          "near_resistance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Near Resistance"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Close within the base range. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Position"
+          }
+        },
+        "required": [
+          "position",
+          "distance_to_resistance",
+          "near_resistance",
+          "above_resistance"
+        ],
+        "title": "PricePositionOut",
         "type": "object"
       },
       "ProblemDetail": {
@@ -103,6 +1849,319 @@
         "title": "ProblemDetail",
         "type": "object"
       },
+      "ProgressOut": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed"
+          },
+          "fraction_done": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "completed / total; null while the total is unknown or 0. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Fraction Done"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "completed",
+          "total",
+          "unit",
+          "fraction_done"
+        ],
+        "title": "ProgressOut",
+        "type": "object"
+      },
+      "ProvenanceOut": {
+        "additionalProperties": false,
+        "description": "ADR-016 provenance plus the spec 11.1 fields listed in ADR-035.",
+        "properties": {
+          "adjustment_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiAdjustmentMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "algorithm_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Algorithm Commit"
+          },
+          "as_of_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of Date"
+          },
+          "data_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiDataKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_quality_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "execution_model_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Model Version Id"
+          },
+          "pit": {
+            "$ref": "#/components/schemas/PitOut"
+          },
+          "provider_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Id"
+          },
+          "provider_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Version"
+          },
+          "rule_set_version_id": {
+            "title": "Rule Set Version Id",
+            "type": "string"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "snapshot_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Hash"
+          },
+          "snapshot_id": {
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "synthetic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synthetic"
+          },
+          "universe_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe Snapshot Id"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "snapshot_hash",
+          "provider_id",
+          "provider_version",
+          "universe_snapshot_id",
+          "rule_set_version_id",
+          "rule_version",
+          "execution_model_version_id",
+          "algorithm_commit",
+          "as_of_date",
+          "start_date",
+          "end_date",
+          "data_through",
+          "adjustment_mode",
+          "data_kind",
+          "synthetic",
+          "pit",
+          "data_quality_summary"
+        ],
+        "title": "ProvenanceOut",
+        "type": "object"
+      },
+      "PullbacksOut": {
+        "additionalProperties": false,
+        "properties": {
+          "decreasing_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of shrinking pullbacks. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Decreasing Share"
+          },
+          "depths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pullback depths, in order. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Depths"
+          },
+          "n_pullbacks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Pullbacks"
+          }
+        },
+        "required": [
+          "n_pullbacks",
+          "decreasing_share",
+          "depths"
+        ],
+        "title": "PullbacksOut",
+        "type": "object"
+      },
       "ReadyResponse": {
         "properties": {
           "components": {
@@ -123,6 +2182,520 @@
         "title": "ReadyResponse",
         "type": "object"
       },
+      "RelativeStrengthOut": {
+        "additionalProperties": false,
+        "properties": {
+          "mandatory": {
+            "title": "Mandatory",
+            "type": "boolean"
+          },
+          "margin_12m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "12-month return margin. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Margin 12M"
+          },
+          "margin_6m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "6-month return margin. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Margin 6M"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "return_12m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "12-month return. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Return 12M"
+          },
+          "return_6m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "6-month return. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Return 6M"
+          },
+          "role": {
+            "$ref": "#/components/schemas/BenchmarkRole"
+          },
+          "rs_distance_from_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "RS line distance from its high. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Rs Distance From High"
+          },
+          "rs_slope": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "RS line slope. Kind: slope (log of the RS ratio per week).",
+            "title": "Rs Slope"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BenchmarkStatus"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "role",
+          "ticker",
+          "status",
+          "mandatory",
+          "return_6m",
+          "return_12m",
+          "margin_6m",
+          "margin_12m",
+          "rs_distance_from_high",
+          "rs_slope",
+          "passed"
+        ],
+        "title": "RelativeStrengthOut",
+        "type": "object"
+      },
+      "ResourceType": {
+        "enum": [
+          "screener_run",
+          "backtest_run"
+        ],
+        "title": "ResourceType",
+        "type": "string"
+      },
+      "ResultState": {
+        "description": "ADR-016 ``candidate_state``: the domain states plus ``not_candidate``.",
+        "enum": [
+          "pre_breakout",
+          "breakout_watch",
+          "confirmed_breakout",
+          "not_candidate"
+        ],
+        "title": "ResultState",
+        "type": "string"
+      },
+      "RisingLowsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "n_lows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Lows"
+          },
+          "positive_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of rising swing lows. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Positive Share"
+          },
+          "slope_atr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Slope of the lows. Kind: slope (weekly ATR per week).",
+            "title": "Slope Atr"
+          }
+        },
+        "required": [
+          "n_lows",
+          "positive_share",
+          "slope_atr"
+        ],
+        "title": "RisingLowsOut",
+        "type": "object"
+      },
+      "RunCreatedOut": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "run_id",
+          "status",
+          "status_url",
+          "created_at"
+        ],
+        "title": "RunCreatedOut",
+        "type": "object"
+      },
+      "RunType": {
+        "enum": [
+          "screener",
+          "backtest"
+        ],
+        "title": "RunType",
+        "type": "string"
+      },
+      "ScoreGroupOut": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score points out of 100, not a probability.",
+            "title": "Effective Weight"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "nominal_weight": {
+            "description": "Score points out of 100, not a probability.",
+            "title": "Nominal Weight",
+            "type": "number"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score points out of 100, not a probability.",
+            "title": "Points"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GroupStatus"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "nominal_weight",
+          "effective_weight",
+          "points",
+          "status"
+        ],
+        "title": "ScoreGroupOut",
+        "type": "object"
+      },
+      "ScoreOut": {
+        "additionalProperties": false,
+        "properties": {
+          "groups": {
+            "description": "Always the six ADR-015 groups, in order.",
+            "items": {
+              "$ref": "#/components/schemas/ScoreGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "industry_absent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Absent"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score points out of 100, not a probability.",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "total",
+          "industry_absent",
+          "groups"
+        ],
+        "title": "ScoreOut",
+        "type": "object"
+      },
+      "ScreenerRunCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_date": {
+            "description": "Completed exchange session date, YYYY-MM-DD.",
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "rule_set_version_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Rule Set Version Id",
+            "type": "string"
+          },
+          "snapshot_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Snapshot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "as_of_date",
+          "rule_set_version_id"
+        ],
+        "title": "ScreenerRunCreate",
+        "type": "object"
+      },
+      "ScreenerRunOut": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_date": {
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "counts_by_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateCountsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until succeeded."
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "evaluated": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until succeeded.",
+            "title": "Evaluated"
+          },
+          "facets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FacetsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until succeeded."
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          }
+        },
+        "required": [
+          "run_id",
+          "job_id",
+          "status",
+          "as_of_date",
+          "data_through",
+          "created_at",
+          "provenance",
+          "counts_by_state",
+          "evaluated",
+          "facets"
+        ],
+        "title": "ScreenerRunOut",
+        "type": "object"
+      },
+      "ScreenerRunPageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenerRunOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "ScreenerRunPageOut",
+        "type": "object"
+      },
+      "SectorFacetOut": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "Candidates (not `not_candidate`) in the sector.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "SectorFacetOut",
+        "type": "object"
+      },
+      "SimulationStatus": {
+        "description": "Result of walking one trade forward on daily bars (ADR-021).",
+        "enum": [
+          "closed",
+          "open",
+          "unresolved",
+          "not_entered"
+        ],
+        "title": "SimulationStatus",
+        "type": "string"
+      },
+      "SortOrder": {
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "SortOrder",
+        "type": "string"
+      },
       "State": {
         "enum": [
           "ready",
@@ -132,6 +2705,843 @@
         ],
         "title": "State",
         "type": "string"
+      },
+      "StateCountsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "breakout_watch": {
+            "title": "Breakout Watch",
+            "type": "integer"
+          },
+          "confirmed_breakout": {
+            "title": "Confirmed Breakout",
+            "type": "integer"
+          },
+          "not_candidate": {
+            "title": "Not Candidate",
+            "type": "integer"
+          },
+          "pre_breakout": {
+            "title": "Pre Breakout",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pre_breakout",
+          "breakout_watch",
+          "confirmed_breakout",
+          "not_candidate"
+        ],
+        "title": "StateCountsOut",
+        "type": "object"
+      },
+      "TradeCountsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "executed": {
+            "title": "Executed",
+            "type": "integer"
+          },
+          "not_entered": {
+            "title": "Not Entered",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "unresolved": {
+            "title": "Unresolved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "executed",
+          "open",
+          "unresolved",
+          "pending",
+          "not_entered"
+        ],
+        "title": "TradeCountsOut",
+        "type": "object"
+      },
+      "TradeDetailOut": {
+        "additionalProperties": false,
+        "properties": {
+          "commission": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per share, in the instrument's currency.",
+            "title": "Commission"
+          },
+          "dividends": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per share, in the instrument's currency.",
+            "title": "Dividends"
+          },
+          "dividends_checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dividends Checked"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entry price. Price in the instrument's currency.",
+            "title": "Entry"
+          },
+          "entry_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Date"
+          },
+          "entry_fill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entry after slippage. Per share, in the instrument's currency.",
+            "title": "Entry Fill"
+          },
+          "entry_status": {
+            "$ref": "#/components/schemas/TradeEntryStatus"
+          },
+          "events_checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events Checked"
+          },
+          "execution_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Model Version"
+          },
+          "exit_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Date"
+          },
+          "exit_fill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exit after slippage. Per share, in the instrument's currency.",
+            "title": "Exit Fill"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Exit Price"
+          },
+          "gross_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per share, in the instrument's currency.",
+            "title": "Gross Pnl"
+          },
+          "gross_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result before costs. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Gross R"
+          },
+          "net_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per share, in the instrument's currency.",
+            "title": "Net Pnl"
+          },
+          "net_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result after costs and dividends. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Net R"
+          },
+          "net_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "net_pnl / entry_fill. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Net Return"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exit reason of a closed trade."
+          },
+          "parameter_set_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Set Id"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "resistance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Resistance"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entry minus stop (1R). Per share, in the instrument's currency.",
+            "title": "Risk"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score points out of 100 at the signal.",
+            "title": "Score"
+          },
+          "signal_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Signal Close"
+          },
+          "signal_date": {
+            "format": "date",
+            "title": "Signal Date",
+            "type": "string"
+          },
+          "simulation_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Stop"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Target"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "trade_id": {
+            "description": "Opaque, scoped to the run.",
+            "title": "Trade Id",
+            "type": "string"
+          },
+          "weekly_atr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Weekly Atr"
+          }
+        },
+        "required": [
+          "trade_id",
+          "ticker",
+          "signal_date",
+          "entry_date",
+          "entry",
+          "stop",
+          "target",
+          "exit_date",
+          "exit_price",
+          "entry_status",
+          "simulation_status",
+          "outcome",
+          "gross_r",
+          "net_r",
+          "net_return",
+          "signal_close",
+          "resistance",
+          "weekly_atr",
+          "risk",
+          "entry_fill",
+          "exit_fill",
+          "commission",
+          "dividends",
+          "gross_pnl",
+          "net_pnl",
+          "score",
+          "snapshot_id",
+          "parameter_set_id",
+          "rule_version",
+          "execution_model_version",
+          "dividends_checked",
+          "events_checked",
+          "provenance"
+        ],
+        "title": "TradeDetailOut",
+        "type": "object"
+      },
+      "TradeEntryStatus": {
+        "description": "``trades.parquet`` ``entry_status``: the domain ``EntryStatus`` plus ``pending``.",
+        "enum": [
+          "entered",
+          "gap_through_stop",
+          "risk_too_large",
+          "entry_unavailable",
+          "invalid_levels",
+          "pending"
+        ],
+        "title": "TradeEntryStatus",
+        "type": "string"
+      },
+      "TradeItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "entry": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entry price. Price in the instrument's currency.",
+            "title": "Entry"
+          },
+          "entry_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Date"
+          },
+          "entry_status": {
+            "$ref": "#/components/schemas/TradeEntryStatus"
+          },
+          "exit_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Date"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Exit Price"
+          },
+          "gross_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result before costs. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Gross R"
+          },
+          "net_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result after costs and dividends. In R, the initial risk per share (entry - stop). Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Net R"
+          },
+          "net_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "net_pnl / entry_fill. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Net Return"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exit reason of a closed trade."
+          },
+          "signal_date": {
+            "format": "date",
+            "title": "Signal Date",
+            "type": "string"
+          },
+          "simulation_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Stop"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Price in the instrument's currency.",
+            "title": "Target"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "trade_id": {
+            "description": "Opaque, scoped to the run.",
+            "title": "Trade Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade_id",
+          "ticker",
+          "signal_date",
+          "entry_date",
+          "entry",
+          "stop",
+          "target",
+          "exit_date",
+          "exit_price",
+          "entry_status",
+          "simulation_status",
+          "outcome",
+          "gross_r",
+          "net_r",
+          "net_return"
+        ],
+        "title": "TradeItemOut",
+        "type": "object"
+      },
+      "TradeOutcome": {
+        "enum": [
+          "target",
+          "stop",
+          "time_exit"
+        ],
+        "title": "TradeOutcome",
+        "type": "string"
+      },
+      "TradePageOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TradeItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "TradePageOut",
+        "type": "object"
+      },
+      "TradeSort": {
+        "description": "ADR-035 allowlist. ``r_multiple`` sorts by ``net_r``.",
+        "enum": [
+          "signal_date",
+          "ticker",
+          "r_multiple",
+          "entry_date",
+          "exit_date"
+        ],
+        "title": "TradeSort",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VolatilityOut": {
+        "additionalProperties": false,
+        "properties": {
+          "atr_pct_first_third": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ATR over price, first third. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Atr Pct First Third"
+          },
+          "atr_pct_last_third": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ATR over price, last third. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Atr Pct Last Third"
+          },
+          "contracted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contracted"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last-third over first-third ATR. Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Ratio"
+          }
+        },
+        "required": [
+          "atr_pct_first_third",
+          "atr_pct_last_third",
+          "ratio",
+          "contracted"
+        ],
+        "title": "VolatilityOut",
+        "type": "object"
+      },
+      "VolumeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "both_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Both Confirmed"
+          },
+          "declining_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of pullbacks with declining volume. Kind: fraction (decimal share, 0.25 = 25%).",
+            "title": "Declining Share"
+          },
+          "mean_pullback_rel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean pullback volume over base volume. Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Mean Pullback Rel"
+          },
+          "up_down_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Up-week over down-week volume. Kind: multiple (ratio of two like quantities, 1.4 = 1.4 times).",
+            "title": "Up Down Ratio"
+          }
+        },
+        "required": [
+          "up_down_ratio",
+          "declining_share",
+          "mean_pullback_rel",
+          "both_confirmed"
+        ],
+        "title": "VolumeOut",
+        "type": "object"
       }
     }
   },
@@ -141,6 +3551,523 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/backtest-runs": {
+      "get": {
+        "operationId": "list_backtest_runs_api_v1_backtest_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/JobStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktestRunPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Backtest Runs",
+        "tags": [
+          "backtest-runs"
+        ]
+      },
+      "post": {
+        "description": "Record the request and queue a job; nothing is computed here.",
+        "operationId": "create_backtest_run_api_v1_backtest_runs_post",
+        "parameters": [
+          {
+            "description": "1-255 printable ASCII characters. Same key and payload replay the original response while the record lives (24 hours by default); a different payload is 409.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "pattern": "^[\\x20-\\x7e]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "1-255 printable ASCII characters. Same key and payload replay the original response while the record lives (24 hours by default); a different payload is 409.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacktestRunCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Backtest Run",
+        "tags": [
+          "backtest-runs"
+        ]
+      }
+    },
+    "/api/v1/backtest-runs/{run_id}": {
+      "get": {
+        "operationId": "get_backtest_run_api_v1_backtest_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktestRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Backtest Run",
+        "tags": [
+          "backtest-runs"
+        ]
+      }
+    },
+    "/api/v1/backtest-runs/{run_id}/trades": {
+      "get": {
+        "operationId": "list_trades_api_v1_backtest_runs__run_id__trades_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "`r_multiple` sorts by `net_r`.",
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TradeSort",
+              "default": "signal_date",
+              "description": "`r_multiple` sorts by `net_r`."
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "asc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Trades",
+        "tags": [
+          "backtest-runs"
+        ]
+      }
+    },
+    "/api/v1/backtest-runs/{run_id}/trades/{trade_id}": {
+      "get": {
+        "operationId": "get_trade_api_v1_backtest_runs__run_id__trades__trade_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trade_id",
+            "required": true,
+            "schema": {
+              "title": "Trade Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Trade",
+        "tags": [
+          "backtest-runs"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "live_api_v1_health_live_get",
@@ -210,6 +4137,752 @@
         "summary": "Ready",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "description": "Current job state. Reads only; never starts computation.",
+        "operationId": "get_job_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/cancel": {
+      "post": {
+        "description": "``queued``/``retrying`` -> ``cancelled``; ``running`` -> ``cancel_requested``\n(repeatable); a finished job is 409 ``JOB_NOT_CANCELLABLE``. No body.",
+        "operationId": "cancel_job_api_v1_jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Cancel Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/screener-runs": {
+      "get": {
+        "description": "Newest first. The latest finished run: `?status=succeeded&limit=1`.",
+        "operationId": "list_screener_runs_api_v1_screener_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/JobStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenerRunPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Screener Runs",
+        "tags": [
+          "screener-runs"
+        ]
+      },
+      "post": {
+        "description": "Record the request and queue a job; nothing is computed here.",
+        "operationId": "create_screener_run_api_v1_screener_runs_post",
+        "parameters": [
+          {
+            "description": "1-255 printable ASCII characters. Same key and payload replay the original response while the record lives (24 hours by default); a different payload is 409.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "pattern": "^[\\x20-\\x7e]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "1-255 printable ASCII characters. Same key and payload replay the original response while the record lives (24 hours by default); a different payload is 409.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenerRunCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Screener Run",
+        "tags": [
+          "screener-runs"
+        ]
+      }
+    },
+    "/api/v1/screener-runs/{run_id}": {
+      "get": {
+        "operationId": "get_screener_run_api_v1_screener_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenerRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Screener Run",
+        "tags": [
+          "screener-runs"
+        ]
+      }
+    },
+    "/api/v1/screener-runs/{run_id}/candidates": {
+      "get": {
+        "operationId": "list_candidates_api_v1_screener_runs__run_id__candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Repeatable. Default pre_breakout and breakout_watch.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "description": "Repeatable. Default pre_breakout and breakout_watch.",
+              "items": {
+                "$ref": "#/components/schemas/ResultState"
+              },
+              "title": "State",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Ticker or name prefix, case-insensitive.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ticker or name prefix, case-insensitive.",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "A `facets.sectors[].key` of the run.",
+            "in": "query",
+            "name": "sector",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A `facets.sectors[].key` of the run.",
+              "title": "Sector"
+            }
+          },
+          {
+            "description": "Inclusive; null scores never match.",
+            "in": "query",
+            "name": "min_score",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive; null scores never match.",
+              "title": "Min Score"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CandidateSort",
+              "default": "score"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Candidates",
+        "tags": [
+          "screener-runs"
+        ]
+      }
+    },
+    "/api/v1/screener-runs/{run_id}/candidates/{candidate_id}": {
+      "get": {
+        "operationId": "get_candidate_api_v1_screener_runs__run_id__candidates__candidate_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Candidate",
+        "tags": [
+          "screener-runs"
         ]
       }
     }

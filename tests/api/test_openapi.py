@@ -31,3 +31,42 @@ def test_openapi_describes_health_routes_and_problem_schema():
     assert {"code", "request_id", "status", "title", "type"} <= set(
         document["components"]["schemas"]["ProblemDetail"]["required"]
     )
+
+
+def test_openapi_has_exactly_the_v1_routes():
+    import json
+
+    document = json.loads(render_openapi(Settings()))
+    routes = {
+        (method.upper(), path)
+        for path, operations in document["paths"].items()
+        for method in operations
+    }
+    assert routes == {
+        ("GET", "/api/v1/health/live"),
+        ("GET", "/api/v1/health/ready"),
+        ("POST", "/api/v1/screener-runs"),
+        ("GET", "/api/v1/screener-runs"),
+        ("GET", "/api/v1/screener-runs/{run_id}"),
+        ("GET", "/api/v1/screener-runs/{run_id}/candidates"),
+        ("GET", "/api/v1/screener-runs/{run_id}/candidates/{candidate_id}"),
+        ("POST", "/api/v1/backtest-runs"),
+        ("GET", "/api/v1/backtest-runs"),
+        ("GET", "/api/v1/backtest-runs/{run_id}"),
+        ("GET", "/api/v1/backtest-runs/{run_id}/trades"),
+        ("GET", "/api/v1/backtest-runs/{run_id}/trades/{trade_id}"),
+        ("GET", "/api/v1/jobs/{job_id}"),
+        ("POST", "/api/v1/jobs/{job_id}/cancel"),
+    }
+
+
+def test_openapi_problem_responses_use_problem_media_type():
+    import json
+
+    document = json.loads(render_openapi(Settings()))
+    operation = document["paths"]["/api/v1/screener-runs"]["post"]
+    responses = operation["responses"]
+    assert {"202", "409", "422", "503"} <= set(responses)
+    assert "application/problem+json" in responses["409"]["content"]
+    params = {p["name"] for p in operation["parameters"]}
+    assert "Idempotency-Key" in params
