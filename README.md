@@ -48,6 +48,12 @@ curl localhost:8000/api/v1/health/live
 `.env` is git-ignored; Compose refuses to start when the password or database
 URL is unset. The database URL must use the service name `postgres` as host.
 
+`/api/v1/health/ready` reports `database` and `worker`. With the worker
+stopped, `worker` becomes `degraded` (overall `degraded`, still HTTP 200) after
+`SCREENER_WORKER_STALE_AFTER_SECONDS` (default 30); `/health/live` and read
+endpoints keep working. `SCREENER_HEALTH_PROBE_TIMEOUT_SECONDS` (default 3)
+bounds the database probe.
+
 Rebuild and restart one service without touching the others:
 
 ```bash
