@@ -221,3 +221,15 @@ def test_subprocess_git_reads_sha_and_dirty(tmp_path):
     assert len(g.head_sha()) == 40 and g.is_dirty() is False
     (tmp_path / "f").write_text("y")
     assert g.is_dirty() is True
+
+
+def test_write_without_trades_allowed_when_not_required(env):
+    run, _, _ = env
+    (run / "extra.json").write_bytes(b"{}")
+    write(env, output_names=("extra.json",), require_trades=False)
+    assert set(load(run)["outputs"]) == {"extra.json", "config.json"}
+
+
+def test_write_without_trades_still_refused_by_default(env):
+    with pytest.raises(ExperimentManifestError, match="trades.parquet"):
+        write(env, output_names=("config.json",))

@@ -187,18 +187,21 @@ def write_experiment_files(
     lock_path: Path,
     output_names: Sequence[str] = (TRADES_NAME,),
     clock: Clock | None = None,
+    require_trades: bool = True,
 ) -> Path:
     """Write ``config.json`` and ``manifest.json`` into ``run_dir``; return manifest path.
 
     ``output_names`` are files already in ``run_dir`` to hash (must include
-    ``trades.parquet``). ``clock`` adds a ``non_deterministic.created_at`` field.
+    ``trades.parquet`` unless ``require_trades=False``, for runs that produce no
+    trades such as the Optuna study). ``clock`` adds a
+    ``non_deterministic.created_at`` field.
     """
     mapping_version = _require_text(
         "classification_mapping_version", classification_mapping_version
     )
     if pit_labels is None:
         raise ExperimentManifestError("pit_labels must be supplied")
-    if TRADES_NAME not in output_names:
+    if require_trades and TRADES_NAME not in output_names:
         raise ExperimentManifestError(f"{TRADES_NAME} must be among output_names")
     config = build_config(
         parameter_set_id=parameter_set_id,
