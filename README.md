@@ -29,6 +29,68 @@ variable. Errors are `application/problem+json` (RFC 9457).
 Do not expose the app beyond localhost until Cloudflare Access verification
 (#75) is in place: the health routes are unauthenticated.
 
+## Docker
+
+`compose.yaml` runs PostgreSQL 16, a one-shot `migrate` job, the API and the
+worker on a private network. Only the API publishes a port, bound to
+`127.0.0.1`. Needs Docker with Compose v2.
+
+First start:
+
+```bash
+cp .env.example .env        # then set POSTGRES_PASSWORD and the password in SCREENER_DATABASE_URL
+export SCREENER_ALGORITHM_COMMIT=$(git rev-parse HEAD)   # optional, build provenance
+docker compose up -d --build
+docker compose ps           # postgres, api, worker healthy; migrate exited 0
+curl localhost:8000/api/v1/health/live
+```
+
+`.env` is git-ignored; Compose refuses to start when the password or database
+URL is unset. The database URL must use the service name `postgres` as host.
+
+`/api/v1/health/ready` reports `database` and `worker`. With the worker
+stopped, `worker` becomes `degraded` (overall `degraded`, still HTTP 200) after
+`SCREENER_WORKER_STALE_AFTER_SECONDS` (default 30); `/health/live` and read
+endpoints keep working. `SCREENER_HEALTH_PROBE_TIMEOUT_SECONDS` (default 3)
+bounds the database probe.
+
+Rebuild and restart one service without touching the others:
+
+```bash
+docker compose build worker && docker compose up -d --no-deps worker
+docker compose build api    && docker compose up -d --no-deps api
+```
+
+Where data lives:
+
+- `SCREENER_DATA_DIR` (default `./data`) on the host is bind-mounted at `/data`
+  in the worker, and `snapshots/` read-only in the API. Data is never baked
+  into an image (`.dockerignore`).
+- PostgreSQL data is the named volume `screener_pgdata`. It survives
+  `docker compose down`; only `docker compose down -v` removes it.
+
+Test database (not started by a plain `up`; needs `.env` present because
+Compose validates the whole file):
+
+```bash
+docker compose -p screener-test-a --profile test up -d postgres-test
+port=$(docker compose -p screener-test-a port postgres-test 5432 | sed 's/.*://')
+export SCREENER_TEST_DATABASE_URL=postgresql://test:test@127.0.0.1:$port/test
+docker compose -p screener-test-a --profile test down      # tmpfs, nothing to clean
+```
+
+The port is ephemeral and the project name is yours, so parallel runs with
+different names do not collide.
+
+Smoke test (own project name, temporary data dir, own env file; builds the
+images, checks `/health/live` and `/health/ready`, tears down including
+volumes, prints `docker compose logs` on failure):
+
+```bash
+scripts/smoke_compose.sh
+SMOKE_TIMEOUT_SECONDS=60 scripts/smoke_compose.sh
+```
+
 ## Visualization Notebooks
 
 Interactive [marimo](https://marimo.io) notebooks for exploring screener features:

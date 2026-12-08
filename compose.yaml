@@ -1,0 +1,122 @@
+# Backend stack: PostgreSQL, one-shot migrations, API and worker on a private
+# network. Only the API publishes a port, on 127.0.0.1. See README "Docker".
+
+name: screener
+
+x-app: &app
+  restart: unless-stopped
+  networks: [backend]
+  environment: &app-env
+    SCREENER_DATABASE_URL: ${SCREENER_DATABASE_URL:?set SCREENER_DATABASE_URL in .env (copy .env.example)}
+    SCREENER_SNAPSHOTS_DIR: /data/snapshots
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    networks: [backend]
+    environment:
+      POSTGRES_USER: screener
+      POSTGRES_DB: screener
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U screener -d screener"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    image: screener-worker
+    restart: "no"
+    command: ["screener-worker", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      args:
+        SCREENER_ALGORITHM_COMMIT: ${SCREENER_ALGORITHM_COMMIT:-}
+    image: screener-api
+    environment:
+      <<: *app-env
+      SCREENER_CORS_ORIGINS: ${SCREENER_CORS_ORIGINS:-}
+      SCREENER_LOG_LEVEL: ${SCREENER_LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:${SCREENER_API_HOST_PORT:-8000}:8000"
+    volumes:
+      - ${SCREENER_DATA_DIR:-./data}/snapshots:/data/snapshots:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    image: screener-worker
+    environment:
+      <<: *app-env
+      SCREENER_WORKER_SHUTDOWN_GRACE_SECONDS: "30"
+    # Must stay above SCREENER_WORKER_SHUTDOWN_GRACE_SECONDS.
+    stop_grace_period: 45s
+    volumes:
+      - ${SCREENER_DATA_DIR:-./data}:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The worker has no HTTP port; check that it can reach the database.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, psycopg; psycopg.connect(os.environ['SCREENER_DATABASE_URL'], connect_timeout=3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Throwaway database for tests: `docker compose --profile test up -d postgres-test`.
+  postgres-test:
+    profiles: [test]
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: test
+      POSTGRES_USER: test
+      POSTGRES_DB: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1::5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  backend:
+
+volumes:
+  pgdata:
