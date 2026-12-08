@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -81,6 +81,9 @@ from screener.features.volatility_contraction import volatility_contraction
 from screener.features.volume_behaviour import volume_behaviour
 
 ATR_PERIOD = 14
+
+# Key of a shared ``ScoreInputs`` cache: (ticker, decision date, duration weeks).
+InputsCache = MutableMapping[tuple[str, dt.date, int], ScoreInputs]
 
 
 # --- injected sources -----------------------------------------------------------
@@ -251,6 +254,7 @@ class PanelWindowScorer:
         corrections: CorrectionsSource | None = None,
         weights: Mapping[str, float] = DEFAULT_WEIGHTS,
         scorers: Sequence[GroupScorer] = DEFAULT_SCORERS,
+        inputs_cache: InputsCache | None = None,
     ) -> None:
         check_panels(weekly, daily)
         self._weekly = weekly
@@ -265,6 +269,7 @@ class PanelWindowScorer:
         self._weights = weights
         self._scorers = scorers
         self._features: dict[dt.date, DecisionWeekFeatures] = {}
+        self._inputs_cache: InputsCache | None = inputs_cache
 
     def features(self, decision_date: dt.date) -> DecisionWeekFeatures:
         if decision_date not in self._features:
@@ -276,9 +281,16 @@ class PanelWindowScorer:
     def inputs(
         self, ticker: str, decision_date: dt.date, window: ScoredWindowRef
     ) -> ScoreInputs:
-        return self._builder.build(
+        key = (ticker, decision_date, window.duration_weeks)
+        cache = self._inputs_cache
+        if cache is not None and key in cache:
+            return cache[key]
+        built = self._builder.build(
             self.features(decision_date), self._rows[ticker], window
         )
+        if cache is not None:
+            cache[key] = built
+        return built
 
     def score_inputs(self, inputs: ScoreInputs) -> ScoreResult:
         return score_candidate(inputs, self._weights, self._scorers)
@@ -340,6 +352,7 @@ def score_candidates_from_panel(
     min_weeks: int = DEFAULT_MIN_WEEKS,
     max_weeks: int = DEFAULT_MAX_WEEKS,
     max_depth: float = DEFAULT_MAX_DEPTH,
+    inputs_cache: InputsCache | None = None,
 ) -> PanelScores:
     """Score every eligible window, choose one per ticker, return its score."""
     scorer = PanelWindowScorer(
@@ -350,6 +363,7 @@ def score_candidates_from_panel(
         corrections=corrections,
         weights=weights,
         scorers=scorers,
+        inputs_cache=inputs_cache,
     )
     best = select_best_window_from_panel(
         weekly,

@@ -77,6 +77,7 @@ from screener.features.score import DEFAULT_SCORERS, DEFAULT_WEIGHTS, GroupScore
 from screener.features.score_panel import (
     CorrectionsSource,
     DecisionWeekFeatures,
+    InputsCache,
     NoCorrections,
     NoOutperformance,
     OutperformanceSource,
@@ -163,6 +164,7 @@ class ScoredWeekSource:
         min_weeks: int = DEFAULT_MIN_WEEKS,
         max_weeks: int = DEFAULT_MAX_WEEKS,
         max_depth: float = DEFAULT_MAX_DEPTH,
+        inputs_cache: InputsCache | None = None,
     ) -> None:
         self._weekly = weekly
         self._daily = daily
@@ -178,6 +180,7 @@ class ScoredWeekSource:
             min_weeks=min_weeks,
             max_weeks=max_weeks,
             max_depth=max_depth,
+            inputs_cache=inputs_cache,
         )
         self._scores: dict[dt.date, PanelScores] = {}
         self._features: dict[dt.date, DecisionWeekFeatures] = {}
