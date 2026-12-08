@@ -18,3 +18,6 @@ Definition of done:
 
 If an acceptance criterion is wrong, impossible, or contradicts
 another one, create a comment on the issue about it.
+
+If posting a comment is denied, do not retry it more than once. Put the full
+comment text in your final report so the orchestrator can pass it on.
