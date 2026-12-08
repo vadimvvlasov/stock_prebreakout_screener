@@ -30,12 +30,16 @@ import pandas as pd
 import pyarrow as pa
 
 from screener.calendars.protocol import TradingCalendar
-from screener.domain.oos_guard import AuditSink, Clock, OosHoldoutGuard, RangeReader
+from screener.domain.oos_guard import AuditSink, Clock, RangeReader
 from screener.domain.pit import PitLabelSet
 from screener.domain.walk_forward import DateRange, WalkForwardSplit
 from screener.execution.backtest_metrics import (
     BacktestMetrics,
     compute_backtest_metrics,
+)
+from screener.execution.in_sample_data import (
+    InSampleInputError,
+    read_in_sample,
 )
 from screener.features.benchmark_corrections import CorrectionsResult
 from screener.features.benchmark_outperformance import OutperformanceResult
@@ -200,27 +204,16 @@ def _delta(value: float | None, base: float | None) -> float | None:
 # --- data through the guard -----------------------------------------------------
 
 
-def in_sample_range(split: WalkForwardSplit) -> DateRange:
-    if not split.folds:
-        raise AblationInputError("the split has no folds")
-    start = min(f.train.start for f in split.folds)
-    end = max(f.validation.end for f in split.folds)
-    return DateRange(start, end)
-
-
 def _read_data(
     split: WalkForwardSplit | None,
     reader: RangeReader[Any] | None,
     audit_sink: AuditSink | None,
     clock: Clock | None,
 ) -> tuple[Any, DateRange | None]:
-    if split is None:
-        return None, None
-    if reader is None or audit_sink is None or clock is None:
-        raise AblationInputError("a split needs reader, audit_sink and clock")
-    guard = OosHoldoutGuard.from_split(split, reader, audit_sink, clock)
-    rng = in_sample_range(split)
-    return guard.read(rng), rng
+    try:
+        return read_in_sample(split, reader, audit_sink, clock)
+    except InSampleInputError as exc:
+        raise AblationInputError(str(exc)) from exc
 
 
 # --- runner ---------------------------------------------------------------------
