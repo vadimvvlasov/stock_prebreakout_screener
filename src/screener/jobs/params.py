@@ -1,9 +1,6 @@
 """Params JSON: canonical hash, and the run request encoded to / decoded from it."""
 
-import hashlib
-import json
 from collections.abc import Mapping
-from dataclasses import asdict
 from datetime import date
 from typing import Any
 
@@ -14,21 +11,10 @@ from screener.services.models import (
     RunType,
     ScreenerRunRequest,
 )
+from screener.services.normalize import canonical_json, params_hash
+from screener.services.normalize import normalized_request as encode_request
 
-
-def canonical_json(params: Mapping[str, Any]) -> str:
-    return json.dumps(params, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def params_hash(params: Mapping[str, Any]) -> str:
-    return hashlib.sha256(canonical_json(params).encode("utf-8")).hexdigest()
-
-
-def encode_request(request: RunRequest) -> dict[str, Any]:
-    """JSON-ready params for ``enqueue`` (dates as ISO strings, no run_type key)."""
-    data = asdict(request)
-    data.pop("run_type")
-    return {k: v.isoformat() if isinstance(v, date) else v for k, v in data.items()}
+__all__ = ["canonical_json", "decode_request", "encode_request", "params_hash"]
 
 
 def decode_request(run_type: RunType, params: Mapping[str, Any]) -> RunRequest:

@@ -16,7 +16,7 @@ dependencies = [
 
 [project.scripts]
 screener = "screener.cli:main"
-screener-api = "screener.api.main:main"
+screener-api = "screener.server.main:main"
 screener-worker = "screener.worker.main:main"
 
 [build-system]

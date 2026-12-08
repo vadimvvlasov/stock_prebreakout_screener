@@ -19,4 +19,5 @@ def test_migrate_command_applies_migrations(blank_db_url, monkeypatch, capsys):
     monkeypatch.setenv("SCREENER_DATABASE_URL", blank_db_url)
     assert main(["migrate"]) == 0
     with connection_source(blank_db_url)() as conn:
-        assert conn.execute("SELECT version FROM schema_version").fetchall() == [(1,)]
+        rows = conn.execute("SELECT version FROM schema_version ORDER BY version").fetchall()
+    assert rows == [(1,), (2,)]

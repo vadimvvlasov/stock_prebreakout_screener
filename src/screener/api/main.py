@@ -5,13 +5,14 @@ import json
 import logging
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import uvicorn
 
 from screener.api.app import create_app
 from screener.api.settings import Settings, SettingsError
+from screener.services.bundle import ApiServices
 
 DEFAULT_OPENAPI_PATH = Path("docs/openapi.json")
 
@@ -31,7 +32,12 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    services_factory: Callable[[Settings], ApiServices | None] | None = None,
+) -> int:
+    """``services_factory`` comes from the composition root (``screener.server``);
+    without it the app is served unwired (run and job routes answer 503)."""
     args = _parser().parse_args(argv)
     try:
         settings = Settings.from_env(os.environ)
@@ -42,8 +48,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.output.write_text(render_openapi(settings), encoding="utf-8")
         return 0
     logging.basicConfig(level=settings.log_level, format="%(message)s")
+    services = services_factory(settings) if services_factory else None
     uvicorn.run(
-        create_app(settings),
+        create_app(settings, services=services),
         host=settings.host,
         port=settings.port,
         log_level=settings.log_level.lower(),

@@ -2,23 +2,23 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
 from typing import Any
 
-from screener.services.models import RunType
+# JobStatus and TERMINAL_STATUSES live in the services layer (the API reads them);
+# re-exported here for the queue and worker.
+from screener.services.models import TERMINAL_STATUSES, JobStatus, RunType
 
-
-class JobStatus(StrEnum):
-    QUEUED = "queued"
-    RUNNING = "running"
-    RETRYING = "retrying"
-    CANCEL_REQUESTED = "cancel_requested"
-    SUCCEEDED = "succeeded"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
-
-
-TERMINAL_STATUSES = frozenset({JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.CANCELLED})
+__all__ = [
+    "INTERNAL_ERROR",
+    "LEASE_EXPIRED",
+    "TERMINAL_STATUSES",
+    "CancelOutcome",
+    "Claim",
+    "ClaimedJob",
+    "JobLostError",
+    "JobRecord",
+    "JobStatus",
+]
 
 INTERNAL_ERROR = "INTERNAL_ERROR"
 LEASE_EXPIRED = "LEASE_EXPIRED"

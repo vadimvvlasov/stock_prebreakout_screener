@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from screener.services.errors import ServiceError
+
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
 
@@ -17,6 +19,17 @@ class ErrorCode(StrEnum):
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
     INTERNAL_ERROR = "INTERNAL_ERROR"
+    RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND"
+    SNAPSHOT_NOT_FOUND = "SNAPSHOT_NOT_FOUND"
+    SNAPSHOT_INVALID = "SNAPSHOT_INVALID"
+    RULE_VERSION_NOT_FOUND = "RULE_VERSION_NOT_FOUND"
+    EXECUTION_MODEL_NOT_FOUND = "EXECUTION_MODEL_NOT_FOUND"
+    RUN_HANDLER_NOT_AVAILABLE = "RUN_HANDLER_NOT_AVAILABLE"
+    IDEMPOTENCY_CONFLICT = "IDEMPOTENCY_CONFLICT"
+    JOB_NOT_CANCELLABLE = "JOB_NOT_CANCELLABLE"
+    RUN_NOT_COMPLETED = "RUN_NOT_COMPLETED"
+    INVALID_CURSOR = "INVALID_CURSOR"
+    JOB_QUEUE_UNAVAILABLE = "JOB_QUEUE_UNAVAILABLE"
 
 
 # The single place where error codes meet HTTP statuses: code -> (status, title).
@@ -26,8 +39,47 @@ ERROR_TABLE: dict[ErrorCode, tuple[int, str]] = {
     ErrorCode.METHOD_NOT_ALLOWED: (405, "Method not allowed"),
     ErrorCode.VALIDATION_ERROR: (422, "Request validation failed"),
     ErrorCode.INTERNAL_ERROR: (500, "Internal server error"),
+    ErrorCode.RESOURCE_NOT_FOUND: (404, "Resource not found"),
+    ErrorCode.SNAPSHOT_NOT_FOUND: (422, "Snapshot not found"),
+    ErrorCode.SNAPSHOT_INVALID: (422, "Snapshot invalid"),
+    ErrorCode.RULE_VERSION_NOT_FOUND: (422, "Rule set version not found"),
+    ErrorCode.EXECUTION_MODEL_NOT_FOUND: (422, "Execution model not found"),
+    ErrorCode.RUN_HANDLER_NOT_AVAILABLE: (503, "Run handler not available"),
+    ErrorCode.IDEMPOTENCY_CONFLICT: (409, "Idempotency key conflict"),
+    ErrorCode.JOB_NOT_CANCELLABLE: (409, "Job not cancellable"),
+    ErrorCode.RUN_NOT_COMPLETED: (409, "Run not completed"),
+    ErrorCode.INVALID_CURSOR: (400, "Invalid cursor"),
+    ErrorCode.JOB_QUEUE_UNAVAILABLE: (503, "Job queue unavailable"),
 }
-_CODE_BY_STATUS = {status: code for code, (status, _) in ERROR_TABLE.items()}
+
+# Framework errors (unknown route, wrong method, ...) carry only a status.
+_CODE_BY_STATUS = {
+    400: ErrorCode.BAD_REQUEST,
+    404: ErrorCode.NOT_FOUND,
+    405: ErrorCode.METHOD_NOT_ALLOWED,
+    422: ErrorCode.VALIDATION_ERROR,
+    500: ErrorCode.INTERNAL_ERROR,
+}
+
+# Service error code -> API error code. A code missing here is a 500.
+SERVICE_ERROR_CODES: dict[str, ErrorCode] = {
+    "VALIDATION_ERROR": ErrorCode.VALIDATION_ERROR,
+    "RUN_NOT_FOUND": ErrorCode.RESOURCE_NOT_FOUND,
+    "JOB_NOT_FOUND": ErrorCode.RESOURCE_NOT_FOUND,
+    "CANDIDATE_NOT_FOUND": ErrorCode.RESOURCE_NOT_FOUND,
+    "TRADE_NOT_FOUND": ErrorCode.RESOURCE_NOT_FOUND,
+    "SNAPSHOT_NOT_FOUND": ErrorCode.SNAPSHOT_NOT_FOUND,
+    "SNAPSHOT_INVALID": ErrorCode.SNAPSHOT_INVALID,
+    "RULE_VERSION_NOT_FOUND": ErrorCode.RULE_VERSION_NOT_FOUND,
+    "EXECUTION_MODEL_NOT_FOUND": ErrorCode.EXECUTION_MODEL_NOT_FOUND,
+    "RUN_HANDLER_NOT_AVAILABLE": ErrorCode.RUN_HANDLER_NOT_AVAILABLE,
+    "IDEMPOTENCY_CONFLICT": ErrorCode.IDEMPOTENCY_CONFLICT,
+    "JOB_NOT_CANCELLABLE": ErrorCode.JOB_NOT_CANCELLABLE,
+    "RUN_NOT_COMPLETED": ErrorCode.RUN_NOT_COMPLETED,
+    "INVALID_CURSOR": ErrorCode.INVALID_CURSOR,
+    "JOB_QUEUE_UNAVAILABLE": ErrorCode.JOB_QUEUE_UNAVAILABLE,
+}
+_MALFORMED_JSON = "json_invalid"
 _INTERNAL_DETAIL = "An internal error occurred."
 
 
@@ -88,7 +140,22 @@ async def _http_exception(request: Request, exc: StarletteHTTPException) -> JSON
     return problem_response(code, _request_id(request), status=exc.status_code)
 
 
+def service_error_response(error: ServiceError, request_id: str) -> JSONResponse:
+    code = SERVICE_ERROR_CODES.get(error.code)
+    if code is None:
+        return internal_error_response(request_id)
+    return problem_response(code, request_id, detail=error.message)
+
+
+async def _service_error(request: Request, exc: ServiceError) -> JSONResponse:
+    return service_error_response(exc, _request_id(request))
+
+
 async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    if any(err["type"] == _MALFORMED_JSON for err in exc.errors()):
+        return problem_response(
+            ErrorCode.BAD_REQUEST, _request_id(request), detail="The body is not valid JSON."
+        )
     # Only location, message and error type: never the submitted input.
     errors = [
         FieldError(
@@ -104,3 +171,4 @@ async def _validation_error(request: Request, exc: RequestValidationError) -> JS
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(ServiceError, _service_error)

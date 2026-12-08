@@ -50,15 +50,28 @@ class PostgresJobQueue:
         *,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     ) -> str:
-        job_id, now = str(uuid.uuid4()), self._clock.now()
         with self._source() as conn:
-            conn.execute(
-                """INSERT INTO jobs (id, type, status, params, params_hash, created_at,
-                                     updated_at, available_at, attempt, max_attempts)
-                   VALUES (%s, %s, 'queued', %s, %s, %s, %s, %s, 0, %s)""",
-                (job_id, run_type.value, Jsonb(dict(params)), params_hash(params),
-                 now, now, now, max_attempts),
-            )
+            return self.enqueue_in(conn, run_type, params, max_attempts=max_attempts)
+
+    def enqueue_in(
+        self,
+        conn: Connection,
+        run_type: RunType,
+        params: Mapping[str, Any],
+        *,
+        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+        now: datetime | None = None,
+    ) -> str:
+        """Insert a queued job on the caller's connection, inside the caller's
+        transaction (run creation commits run, job and idempotency key together)."""
+        job_id, now = str(uuid.uuid4()), now or self._clock.now()
+        conn.execute(
+            """INSERT INTO jobs (id, type, status, params, params_hash, created_at,
+                                 updated_at, available_at, attempt, max_attempts)
+               VALUES (%s, %s, 'queued', %s, %s, %s, %s, %s, 0, %s)""",
+            (job_id, run_type.value, Jsonb(dict(params)), params_hash(params),
+             now, now, now, max_attempts),
+        )
         return job_id
 
     def get(self, job_id: str) -> JobRecord | None:

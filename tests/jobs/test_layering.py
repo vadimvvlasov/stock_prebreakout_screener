@@ -2,7 +2,9 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "screener"
-ALLOWED = {"db", "jobs", "worker"}
+# Packages that may import psycopg: the database, the queue, the worker, the
+# Postgres adapters of the service ports (#68) and the API composition root.
+ALLOWED = {"db", "jobs", "worker", "storage", "server"}
 OTHERS = [p.name for p in SRC.iterdir() if p.is_dir() and p.name not in ALLOWED | {"__pycache__"}]
 
 
@@ -16,7 +18,7 @@ def _imports(path: Path) -> list[str]:
     return names
 
 
-def test_psycopg_is_imported_only_under_db_jobs_worker():
+def test_psycopg_is_imported_only_under_allowed_packages():
     offenders = [
         str(p.relative_to(SRC))
         for p in SRC.rglob("*.py")
@@ -38,4 +40,4 @@ def test_other_packages_do_not_import_db_jobs_or_worker():
 
 
 def test_checked_packages_exist():
-    assert {"services", "domain"} <= set(OTHERS)
+    assert {"services", "domain", "api"} <= set(OTHERS)
