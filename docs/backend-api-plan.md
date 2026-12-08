@@ -36,7 +36,7 @@ Missing: filter pipeline, state machine, breakout rule, scores (#44-47), simulat
 | 3 | JWT part of task 75: Access JWT verification (JWKS cache, refresh once on unknown `kid`, iss/aud/exp/nbf, email allowlist), tested with locally signed tokens. Compose and `cloudflared` stay in task 75 | 65 |
 | 4 | Tasks 67 + 69 merged: SQL migrations (`jobs`, runs, `idempotency_keys`), `SKIP LOCKED` queue, lease, heartbeat, retry with backoff, stale recovery, cooperative cancel, worker entrypoint, restart and concurrency tests on real Postgres | 66, Docker check |
 | 5 | Task 70: Dockerfiles and Compose (postgres private network, data volume) | 69 |
-| 6 | Task 68: `screener-runs`, `backtest-runs`, `jobs/{id}`, `jobs/{id}/cancel`, `Idempotency-Key`, cursor pagination, allowlisted sort/filter, provenance and PIT stored at creation. Fake handler only | 4 |
+| 6 | Done (#68, ADR-035). Task 68: `screener-runs`, `backtest-runs`, `jobs/{id}`, `jobs/{id}/cancel`, `Idempotency-Key`, cursor pagination, allowlisted sort/filter, provenance and PIT stored at creation. Fake handler only | 4 |
 | 7 | Decision point (after step 6): take the vertical slice #45 -> #46 -> real `run_screener` handler, so the screener works end to end before the frontend. Needs ADRs for open Q12 first. Backtest handler waits for #52, #55, #56 | 6 |
 | 8 | Follow-up issue: Phase D, snapshots/data status, `instruments/{id}/bars`, overlays served from stored run artifacts only. Adds `duckdb` after approval | 6, #43, #48 |
 | 9 | Phase E: TypeScript types and API client, job polling, integration tests. After #71, Cloudflare Tunnel (#75) | 6, #71 |
