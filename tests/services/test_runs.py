@@ -264,7 +264,7 @@ def test_same_key_on_other_run_type_conflicts_not_replays():
 
 
 def test_other_key_or_no_key_creates_new_runs():
-    service, submitter = build()
+    service, _ = build()
     ids = {
         screener(service, idempotency=KEY).run_id,
         screener(service, idempotency=IdempotencyKey("local", "k2")).run_id,
