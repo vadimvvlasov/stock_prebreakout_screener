@@ -58,6 +58,10 @@ Lifecycle
    After the merge check explicitly that the issue is closed (`gh issue view N --json state`) and
    close it with a comment if it is not. If the branch changed after the QA verdict, run QA again
    before merging
+   Observations QA made outside the acceptance criteria are handled before
+   the run ends: a `safe` one gets a `follow-up` issue (or a comment on an
+   open issue that touches the same code), a `needs-decision` one is put to
+   the user (see "QA observations")
 8. The run ends. The next task starts in a new session
 
 Blockers
@@ -85,3 +89,17 @@ Rules
 - QA does not fix the code, only outputs `QA: PASS` or `QA: FAIL`
 - The orchestrator closes the issue only after QA outputs PASS for the
   commit that is merged
+
+QA observations
+
+QA labels every observation that is not a criterion failure as `safe` or
+`needs-decision`:
+
+- `safe`: a document that overstates the code, a vacuous test assertion,
+  missing coverage, a style point. The orchestrator files a `follow-up`
+  issue linking the QA comment and the PR, or comments on an open issue that
+  touches the same code. No question to the user
+- `needs-decision`: anything touching the OOS holdout, look-ahead, metrics,
+  a strategy rule, a new dependency, or changing the priority or `mvp` label
+  of an issue. The orchestrator summarises it for the user and waits.
+  It may file the issue, but not set its priority
