@@ -171,4 +171,4 @@ def test_domain_sources_import_only_standard_library():
     for source in root.glob("*.py"):
         found |= set(pattern.findall(source.read_text()))
     assert not found & forbidden
-    assert found <= {"collections", "dataclasses", "enum", "screener"}
+    assert found <= {"collections", "dataclasses", "datetime", "enum", "screener"}
