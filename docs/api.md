@@ -355,7 +355,7 @@ Example shape:
 }
 ```
 
-Allowed component states: `ready`, `degraded`, `unavailable`, `unknown`. The overall `status` is the worst component state. This matches `src/screener/api/health.py`; until the database (#69) and worker (#67) probes are wired in, both components report `unknown`.
+Allowed component states: `ready`, `degraded`, `unavailable`, `unknown`. The overall `status` is the worst component state. This matches `src/screener/api/health.py`; until the database and worker (#67) probes are wired in, both components report `unknown`.
 
 ### 6.2 Data status and snapshots
 
@@ -400,7 +400,7 @@ The response is `202 Accepted` and includes `run_id`, `job_id`, current job stat
 
 `POST /backtest-runs` creates a background job and a backtest-run resource.
 
-Implemented by #68. The body is exactly `snapshot_id`, `start_date`, `end_date`, `rule_set_version_id`, `execution_model_version_id` (no cost overrides; the execution model version names the cost model). The summary, metrics and trade schemas (`BacktestRunOut`, `TradePageOut`, `TradeDetailOut`) are fixed in [ADR-035](decisions/ADR-035-run-endpoints-storage.md): trade fields are the `trades.parquet` columns, `sort_by` is `signal_date` (default), `ticker`, `r_multiple` (by `net_r`), `entry_date` or `exit_date`, tie-break `trade_id`. Artifact references and checksums are #69.
+Implemented by #68. The body is exactly `snapshot_id`, `start_date`, `end_date`, `rule_set_version_id`, `execution_model_version_id` (no cost overrides; the execution model version names the cost model). The summary, metrics and trade schemas (`BacktestRunOut`, `TradePageOut`, `TradeDetailOut`) are fixed in [ADR-035](decisions/ADR-035-run-endpoints-storage.md): trade fields are the `trades.parquet` columns, `sort_by` is `signal_date` (default), `ticker`, `r_multiple` (by `net_r`), `entry_date` or `exit_date`, tie-break `trade_id`. Artifact references and checksums are stored in `artifact_links` ([ADR-036](decisions/ADR-036-profiles-artifacts-audit-schema.md), written by #268).
 
 The request must identify:
 
