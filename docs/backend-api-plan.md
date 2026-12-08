@@ -1,6 +1,6 @@
 # Backend API implementation plan
 
-Status: reference only. Decisions approved by the user on 2026-12-02, work not started. Execution order follows the GitHub backlog (`docs/process.md`: lowest-numbered open issue first), so backend work begins at task 65 after tasks 41-64 are done; do not start it earlier unless the user reprioritizes. Source contract: new `api.md` v1.0-draft (kept in `~/Downloads/api.md`, to be copied over `docs/api.md` in step 0).
+Status: reference only. Decisions approved by the user on 2026-12-02, work not started. Execution order follows the GitHub backlog (`docs/process.md`: lowest-numbered open issue first), so backend work begins at task 65 after tasks 41-64 are done; do not start it earlier unless the user reprioritizes. Source contract: `docs/api.md` (v1.0, adopted in step 0 by ADR-034).
 
 ## Approved decisions
 
@@ -30,7 +30,7 @@ Missing: filter pipeline, state machine, breakout rule, scores (#44-47), simulat
 
 | Step | Work | Depends on |
 |---|---|---|
-| 0 | ADR for the conflicts above, copy api.md to `docs/api.md`, edit tasks 65, 67, 68, 69 texts | approval (done) |
+| 0 | ADR for the conflicts above, copy api.md to `docs/api.md`, edit tasks 65, 67, 68, 69 texts | approval (done, #155) |
 | 1 | Task 65: app factory, settings, request IDs, RFC 9457 errors, JSON logging, CORS, `/health/live`, `/health/ready`, OpenAPI export + contract test | step 0 |
 | 2 | Task 66: services layer (`list_snapshots`, run/get services, `RunHandler` protocol, empty registries) | 65 |
 | 3 | JWT part of task 75: Access JWT verification (JWKS cache, refresh once on unknown `kid`, iss/aud/exp/nbf, email allowlist), tested with locally signed tokens. Compose and `cloudflared` stay in task 75 | 65 |

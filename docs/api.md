@@ -780,7 +780,7 @@ Every screener/backtest/optimization result must include or reference:
 - `data_quality_summary`;
 - relevant cost/slippage model ID.
 
-The field shapes of the provenance block are defined in [ADR-016](decisions/ADR-016-screener-screener-candidate-schema.md) and are not repeated here. Values should be stored when the run is created, not reconstructed later from mutable current settings.
+The field shapes of the provenance block are defined in [ADR-016](decisions/ADR-016-screener-candidate-schema.md) and are not repeated here. Values should be stored when the run is created, not reconstructed later from mutable current settings.
 
 ### 11.2 PIT labels
 

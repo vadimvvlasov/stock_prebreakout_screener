@@ -288,28 +288,28 @@ Description: Add a command that re-runs an experiment from its manifest and comp
 # Phase 4 — Backend
 
 ## 65. FastAPI skeleton with health check
-Goal: Start a FastAPI app with a `/health` endpoint.
-Description: Add a `backend/` package with an app factory, a `/health` route and a test using the test client. The app imports only application-service interfaces, never trading formulas. Add a `uv run` command to start it locally.
+Goal: A FastAPI app starts locally with one `uv run` command, answers `GET /api/v1/health/live` and `/api/v1/health/ready`, returns every error as RFC 9457 `application/problem+json`, and has a committed OpenAPI file that a test keeps in sync.
+Description: The app lives in `src/screener/api/` (app factory, `SCREENER_*` settings, request IDs, JSON logging, CORS). Routes import only application-service interfaces, never trading formulas. Design source: `docs/backend-api-plan.md` (step 1), contract in `docs/api.md`.
 
 ## 66. Application service layer
-Goal: Create service functions that wrap the research engine for the API.
-Description: Define plain-Python services such as `run_screener(snapshot_id)`, `list_snapshots()`, `get_backtest(run_id)` that call the existing domain code and return typed results. They know nothing about HTTP. Test them directly without the API.
+Goal: Add a plain-Python service layer that the API and the worker call instead of domain code.
+Description: `src/screener/services/` holds snapshot listing, run creation and run lookup services, a `RunHandler` protocol with a progress/heartbeat/cancel context, and empty registries for rule-set and execution-model versions. Nothing in it knows about HTTP, Postgres or a queue. Test the services directly without the API.
 
 ## 67. Job model and worker process
-Goal: Run long tasks outside the HTTP request through a separate worker.
-Description: Define a job record (id, type, status, params, result link, timestamps) stored in SQLite for now, and a worker loop that picks queued jobs and runs the matching service. Add a way to enqueue and poll a job without Redis. Test a queued job moving to done and to failed.
+Goal: Run long screener and backtest jobs outside the HTTP request, in a separate worker process, on a durable PostgreSQL-backed job queue.
+Description: A job can be enqueued, polled, cancelled, retried and recovered after a worker crash, with no Redis and no FastAPI BackgroundTasks. Statuses are `queued`, `running`, `retrying`, `cancel_requested`, `succeeded`, `failed`, `cancelled` (ADR-033). Tests run against a real PostgreSQL.
 
 ## 68. Screener and backtest API endpoints
-Goal: Expose endpoints to start jobs and read results.
-Description: Add endpoints to create a screener run or backtest (returning a `job_id`), poll status and fetch results and trades, with request and response schemas. Nothing computes synchronously in the request. Test with a fake worker.
+Goal: Expose the run and job endpoints under `/api/v1` so a client can start a screener run or a backtest, poll the job, cancel it, and read stored results with cursor pagination.
+Description: Add endpoints to create a screener run or a backtest (returning a `job_id`), poll status, cancel, and fetch run summaries, candidates and trades, with request and response schemas. Creation only records the request; nothing is computed in the request. Test with a fake handler, never a real strategy. Paths follow the `/api/v1` catalogue in `docs/api.md`.
 
 ## 69. PostgreSQL schema and migrations
-Goal: Move application metadata from SQLite to PostgreSQL with migrations.
-Description: Define tables for jobs, screener runs, strategy profiles with versions, artifact links and audit events, and add migrations. Large time series stay in Parquet. Test migrations against a throwaway Postgres instance (container or local).
+Goal: Define the PostgreSQL schema and a migration runner for application metadata.
+Description: PostgreSQL is the metadata store from the start; there is nothing to migrate from. Add numbered plain SQL migration files and a small in-repo runner (no Alembic) with a schema-version table. Tables: jobs, screener runs, backtest runs, idempotency keys (owner, key, normalized request hash, created ids, expiry), strategy profiles with versions, artifact links with checksums, audit events. Job columns follow task 67. Large time series stay in Parquet. Test migrations against a throwaway PostgreSQL instance (compose test service); the tests are skipped locally if Docker is unavailable but are required in CI.
 
 ## 70. Backend Dockerfile and Compose
 Goal: Package the API and worker as containers with a Compose file.
-Description: Write Dockerfiles for `api` and `worker`, and a Compose file with `postgres` that mounts the data directory as a volume (data is not in the image). PostgreSQL is not published to the host network. Provide a smoke test that starts the stack and calls `/health`.
+Description: Write Dockerfiles for `api` and `worker`, and a Compose file with `postgres` that mounts the data directory as a volume (data is not in the image). API, worker and PostgreSQL share a private Docker network; PostgreSQL and the worker are not published to the host. Add a compose service for throwaway test PostgreSQL. API and worker can be rebuilt and restarted independently, and the API still serves health and read requests with the worker stopped (readiness reports the worker as degraded). Provide a smoke test that starts the stack and calls `/api/v1/health/live` and `/api/v1/health/ready`.
 
 ---
 
@@ -333,7 +333,7 @@ Description: Add the Wrangler configuration and a documented deploy command that
 
 ## 75. Tunnel and Access protection
 Goal: Make the local API reachable only through Cloudflare Tunnel with Access authentication.
-Description: Add the `cloudflared` service and configuration to Compose, and make the API verify the Cloudflare Access JWT on every request (the tunnel alone is not authorization). Document the setup steps; test the JWT check with a locally signed token.
+Description: Add the `cloudflared` service and configuration to Compose. The API verifies the Cloudflare Access JWT (`Cf-Access-Jwt-Assertion`) on every protected route: signature against the Access JWKS (cached, refreshed once on an unknown `kid`, then fail closed), expected `iss` and `aud`, `exp`, `nbf` when present, an explicitly allowed algorithm, plus an optional email allowlist. Configuration comes from `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD`, `CLOUDFLARE_ACCESS_JWKS_URL`, `ALLOWED_USER_EMAILS`. Never log the JWT. Decide explicitly whether the health endpoints are exempt (internal Docker healthcheck only) and record it. Document the setup steps and verify real token claims during deployment. Test with locally signed tokens: missing, bad signature, wrong issuer, wrong audience, expired, not yet valid, unknown key, allowlist denial. Dependency `PyJWT[crypto]` is approved for this task; the JWT verification module may land earlier together with task 65 if the PM splits it.
 
 ## 76. CI pipeline
 Goal: Run tests and lint on every push and pull request.
