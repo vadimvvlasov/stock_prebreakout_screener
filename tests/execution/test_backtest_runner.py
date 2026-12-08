@@ -239,3 +239,15 @@ def test_output_dir_created_and_inputs_not_mutated(tmp_path):
     assert np.array_equal(daily.open, before[0])
     assert np.array_equal(daily.close, before[1])
     assert np.array_equal(weekly.close, before[2], equal_nan=True)
+
+
+def test_weights_scale_the_reported_score_linearly(tmp_path):
+    # Doubling every weight doubles every effective weight and every point
+    # (no redistribution changes the ratio), so the score doubles exactly.
+    from screener.features.score import DEFAULT_WEIGHTS
+
+    _, base = run(tmp_path / "a", entered_closes())
+    doubled = {g: 2 * w for g, w in DEFAULT_WEIGHTS.items()}
+    _, twice = run(tmp_path / "b", entered_closes(), weights=doubled)
+    assert base["AAA"]["score"] > 0
+    assert twice["AAA"]["score"] == pytest.approx(2 * base["AAA"]["score"])

@@ -44,6 +44,7 @@ from screener.execution.trade_simulator import (
     simulate_trades,
 )
 from screener.execution.trades_table import PENDING, write_trades
+from screener.features.score import DEFAULT_WEIGHTS
 from screener.features.score_panel import CorrectionsSource, OutperformanceSource
 from screener.filters.candidate_state_panel import (
     WeeklyCandidateSource,
@@ -110,15 +111,26 @@ def run_backtest(
     horizon_weeks: int = DEFAULT_HORIZON_WEEKS,
     dividends: Mapping[str, Sequence[DividendEvent]] | None = None,
     events: Mapping[str, Sequence[CorporateEvent]] | None = None,
+    weights: Mapping[str, float] = DEFAULT_WEIGHTS,
 ) -> Path:
-    """Run the pipeline over the panels and write ``trades.parquet``."""
+    """Run the pipeline over the panels and write ``trades.parquet``.
+
+    ``weights`` set the reported score. The window the score is computed on is
+    chosen by ``source``, which carries its own weights; callers that change
+    weights (feature ablation, ADR-029) must give both the same mapping.
+    """
     ids = {
         "snapshot_id": _require_id("snapshot_id", snapshot_id),
         "parameter_set_id": _require_id("parameter_set_id", parameter_set_id),
         "rule_version": _require_id("rule_version", rule_version),
     }
     candidates = candidate_states_from_panel(
-        weekly, daily, source, outperformance=outperformance, corrections=corrections
+        weekly,
+        daily,
+        source,
+        outperformance=outperformance,
+        corrections=corrections,
+        weights=weights,
     )
     signals = signal_inputs(candidates, weekly, daily)
     keep = ~signals.pending
