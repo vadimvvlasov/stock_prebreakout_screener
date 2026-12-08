@@ -61,3 +61,10 @@ class SyntheticHandlerError(ServiceError):
 class InvalidProgressError(ServiceError):
     code = "INVALID_PROGRESS"
     message = "Progress values are invalid."
+
+
+class TransientJobError(ServiceError):
+    """A failure worth retrying (for example a provider outage)."""
+
+    code = "TRANSIENT_ERROR"
+    message = "A temporary error occurred; the job may be retried."

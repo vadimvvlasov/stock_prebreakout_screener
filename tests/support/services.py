@@ -53,7 +53,14 @@ class RecordingSubmitter:
 class FakeRunContext:
     """Records calls; validates progress like a real context must."""
 
-    def __init__(self, cancel_after_heartbeats: int | None = None) -> None:
+    def __init__(
+        self,
+        cancel_after_heartbeats: int | None = None,
+        job_id: str = "fake-job",
+        attempt: int = 1,
+    ) -> None:
+        self.job_id = job_id
+        self.attempt = attempt
         self.progress: list[Progress] = []
         self.heartbeats = 0
         self.cancel_requested = False
