@@ -5,10 +5,11 @@ import pytest
 
 from screener.jobs.models import JobStatus
 from screener.services.models import ResultRef
+from screener.worker.liveness import PostgresWorkerLiveness
 from screener.worker.loop import Worker
 from screener.worker.runner import JobRunner
 from screener.worker.settings import WorkerSettings
-from tests.support.jobs import TICK, enqueue_screener
+from tests.support.jobs import T0, TICK, enqueue_screener
 from tests.worker.conftest import QUIET, registry_of
 
 
@@ -141,3 +142,67 @@ def test_idle_loop_picks_up_job_that_arrives_later(queue, clock):
     thread.join(timeout=10)
     assert not thread.is_alive()
     assert queue.get(job_id).status is JobStatus.SUCCEEDED
+
+
+class _FailingLiveness:
+    """Boundary fake: the database rejects liveness writes."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def beat(self, worker_id: str) -> None:
+        self.calls.append(f"beat {worker_id}")
+        raise ConnectionError("db down")
+
+    def forget(self, worker_id: str) -> None:
+        self.calls.append(f"forget {worker_id}")
+        raise ConnectionError("db down")
+
+
+def _live_worker(queue, clock, liveness) -> Worker:
+    runner = JobRunner(queue, registry_of(lambda p, c: ResultRef("r", False)), QUIET, clock)
+    config = WorkerSettings(database_url="unused", policy=QUIET)
+    return Worker(queue, runner, QUIET, config, "worker-a", liveness)
+
+
+def test_tick_records_liveness_beat_at_clock_time(db, queue, clock):
+    liveness = PostgresWorkerLiveness(db, clock)
+    worker = _live_worker(queue, clock, liveness)
+    clock.advance(timedelta(seconds=3))
+    worker.tick()
+    assert liveness.last_beat() == T0 + timedelta(seconds=3)
+
+
+def test_tick_with_all_slots_busy_still_beats(db, queue, clock, gate):
+    liveness = PostgresWorkerLiveness(db, clock)
+    runner = JobRunner(queue, registry_of(_blocking(gate, [])), QUIET, clock)
+    config = WorkerSettings(database_url="unused", policy=QUIET)
+    worker = Worker(queue, runner, QUIET, config, "worker-a", liveness)
+    enqueue_screener(queue)
+    assert worker.tick() == 1
+    clock.advance(timedelta(seconds=10))
+    assert worker.tick() == 0  # the only slot is busy
+    assert liveness.last_beat() == T0 + timedelta(seconds=10)
+
+
+def test_run_removes_liveness_row_on_graceful_stop(db, queue, clock):
+    liveness = PostgresWorkerLiveness(db, clock)
+    worker = _live_worker(queue, clock, liveness)
+    worker.tick()
+    assert liveness.last_beat() == T0
+    stop = threading.Event()
+    stop.set()
+    worker.run(stop)
+    assert liveness.last_beat() is None
+
+
+def test_failing_liveness_beat_does_not_stop_tick(queue, clock):
+    liveness = _FailingLiveness()
+    worker = _live_worker(queue, clock, liveness)
+    enqueue_screener(queue)
+    assert worker.tick() == 1
+    assert worker.wait_idle(timeout=10)
+    stop = threading.Event()
+    stop.set()
+    worker.run(stop)
+    assert liveness.calls == ["beat worker-a", "forget worker-a"]

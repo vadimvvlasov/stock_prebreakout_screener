@@ -7,6 +7,8 @@ from dataclasses import dataclass
 PREFIX = "SCREENER_"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 DEFAULT_IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60
+DEFAULT_HEALTH_PROBE_TIMEOUT_SECONDS = 3
+DEFAULT_WORKER_STALE_AFTER_SECONDS = 30
 _COMMIT = re.compile(r"[0-9a-f]{7,40}")
 
 
@@ -27,6 +29,10 @@ class Settings:
     idempotency_ttl_seconds: int = DEFAULT_IDEMPOTENCY_TTL_SECONDS
     # Git SHA of the running build, stored in run provenance; None when unknown.
     algorithm_commit: str | None = None
+    # Readiness (#271, ADR-037): each probe answers within this bound, and a
+    # worker whose newest liveness beat is older than the threshold is degraded.
+    health_probe_timeout_seconds: int = DEFAULT_HEALTH_PROBE_TIMEOUT_SECONDS
+    worker_stale_after_seconds: int = DEFAULT_WORKER_STALE_AFTER_SECONDS
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> "Settings":
@@ -44,6 +50,16 @@ class Settings:
                 defaults.idempotency_ttl_seconds,
             ),
             algorithm_commit=_commit(environ.get(PREFIX + "ALGORITHM_COMMIT")),
+            health_probe_timeout_seconds=_positive(
+                environ.get(PREFIX + "HEALTH_PROBE_TIMEOUT_SECONDS"),
+                "HEALTH_PROBE_TIMEOUT_SECONDS",
+                defaults.health_probe_timeout_seconds,
+            ),
+            worker_stale_after_seconds=_positive(
+                environ.get(PREFIX + "WORKER_STALE_AFTER_SECONDS"),
+                "WORKER_STALE_AFTER_SECONDS",
+                defaults.worker_stale_after_seconds,
+            ),
         )
 
 

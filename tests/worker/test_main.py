@@ -20,4 +20,4 @@ def test_migrate_command_applies_migrations(blank_db_url, monkeypatch, capsys):
     assert main(["migrate"]) == 0
     with connection_source(blank_db_url)() as conn:
         rows = conn.execute("SELECT version FROM schema_version ORDER BY version").fetchall()
-    assert rows == [(1,), (2,), (3,), (4,), (5,)]
+    assert rows == [(1,), (2,), (3,), (4,), (5,), (6,)]
