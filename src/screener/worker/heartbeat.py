@@ -1,10 +1,14 @@
 """Automatic heartbeat: a daemon thread beating at the configured interval."""
 
+import logging
 import threading
 from datetime import timedelta
+from typing import Self
 
 from screener.jobs.models import Claim
 from screener.jobs.ports import JobWorkerStore
+
+log = logging.getLogger("screener.worker")
 
 
 class Heartbeater:
@@ -29,14 +33,14 @@ class Heartbeater:
         try:
             if not self._store.heartbeat(self._claim):
                 self._lost.set()
-        except Exception:  # noqa: BLE001 - keep beating; the lease decides
-            pass
+        except Exception:  # keep beating; the lease decides
+            log.warning("heartbeat for job %s failed", self._claim.job_id, exc_info=True)
 
     def _run(self) -> None:
         while not self._stop.wait(self._interval):
             self.beat()
 
-    def __enter__(self) -> "Heartbeater":
+    def __enter__(self) -> Self:
         self._thread.start()
         return self
 

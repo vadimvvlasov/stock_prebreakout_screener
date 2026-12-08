@@ -26,3 +26,17 @@ def db(blank_db_url) -> ConnectionSource:
     source = connection_source(blank_db_url)
     apply_migrations(source)
     return source
+
+
+@pytest.fixture
+def clock():
+    from tests.support.jobs import FakeClock
+
+    return FakeClock()
+
+
+@pytest.fixture
+def queue(db, clock):
+    from screener.jobs.postgres_queue import PostgresJobQueue
+
+    return PostgresJobQueue(db, clock)

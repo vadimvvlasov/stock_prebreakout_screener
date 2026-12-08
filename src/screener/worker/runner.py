@@ -58,7 +58,8 @@ class JobRunner:
             )
         except ServiceError as error:
             log.warning("job %s failed: %r", claim.job_id, error)
-            self._record(lambda: self._store.finish_failed(claim, error.code), claim.job_id)
+            code = error.code
+            self._record(lambda: self._store.finish_failed(claim, code), claim.job_id)
         except Exception:
             log.exception("job %s failed unexpectedly", claim.job_id)
             self._record(lambda: self._store.finish_failed(claim, INTERNAL_ERROR), claim.job_id)

@@ -4,7 +4,7 @@ import pytest
 
 from screener.jobs.models import LEASE_EXPIRED, JobStatus
 from screener.jobs.policy import JobPolicy
-from tests.support.jobs import T0, TICK, enqueue_screener
+from tests.support.jobs import TICK, enqueue_screener
 
 POLICY = JobPolicy()
 LEASE = POLICY.lease_timeout

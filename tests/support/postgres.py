@@ -18,7 +18,7 @@ IMAGE = "postgres:16"
 
 
 def _docker(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["docker", *args], capture_output=True, text=True, timeout=120)
+    return subprocess.run(["docker", *args], check=False, capture_output=True, text=True, timeout=120)
 
 
 def _wait_ready(url: str, seconds: float = 60.0) -> bool:

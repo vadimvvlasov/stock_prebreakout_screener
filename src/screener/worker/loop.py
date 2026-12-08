@@ -4,7 +4,6 @@ import logging
 import threading
 import time
 
-from screener.jobs.clock import Clock
 from screener.jobs.policy import JobPolicy
 from screener.jobs.ports import JobWorkerStore
 from screener.worker.runner import JobRunner

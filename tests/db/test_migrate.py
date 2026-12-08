@@ -2,7 +2,12 @@ import psycopg
 import pytest
 
 from screener.db.connection import connection_source
-from screener.db.migrate import Migration, MigrationError, apply_migrations, load_migrations
+from screener.db.migrate import (
+    Migration,
+    MigrationError,
+    apply_migrations,
+    load_migrations,
+)
 
 
 def _tables(source) -> set[str]:
@@ -15,7 +20,7 @@ def _tables(source) -> set[str]:
 
 def test_load_migrations_ships_0001_jobs_in_order():
     migrations = load_migrations()
-    assert [m.version for m in migrations][0] == 1
+    assert migrations[0].version == 1
     assert migrations[0].name == "jobs"
 
 
