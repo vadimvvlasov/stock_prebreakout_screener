@@ -129,3 +129,17 @@ def test_only_the_registered_run_type_is_creatable(db, clock):
     )
     assert h.client.post(SCREENER, json=SCREENER_BODY).status_code == 202
     assert h.client.post(BACKTEST, json=BACKTEST_BODY).status_code == 503
+
+
+def test_manifest_without_kind_or_pit_labels_gives_null_not_default(db, clock, tmp_path):
+    from screener.services.snapshots import FilesystemSnapshotCatalog
+    from tests.support.snapshots import make_snapshot
+
+    make_snapshot(tmp_path, "plain")
+    h = harness(db, clock, catalog=FilesystemSnapshotCatalog(tmp_path))
+    run_id = h.client.post(SCREENER, json=SCREENER_BODY | {"snapshot_id": "plain"}).json()["run_id"]
+    p = h.client.get(f"{SCREENER}/{run_id}").json()["provenance"]
+    assert (p["data_kind"], p["synthetic"], p["adjustment_mode"], p["data_through"]) == (None,) * 4
+    assert (p["provider_id"], p["universe_snapshot_id"], p["data_quality_summary"]) == (None,) * 3
+    assert p["pit"] == {"labels": None, "limitations": None, "status": "unverified"}
+    assert len(p["snapshot_hash"]) == 64

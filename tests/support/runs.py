@@ -249,6 +249,7 @@ def harness(
     with_handlers: bool = True,
     make_handlers: Callable[[ResultPublisher], dict] | None = None,
     settings: Settings | None = None,
+    catalog=None,
     **wiring,
 ) -> Harness:
     """``make_handlers(publisher)`` replaces the default publishing handlers."""
@@ -267,7 +268,7 @@ def harness(
         handlers.register(run_type, handler)
     services = build_services(
         db,
-        catalog=FakeSnapshotCatalog(snapshots),
+        catalog=catalog if catalog is not None else FakeSnapshotCatalog(snapshots),
         rule_sets=synthetic_rule_sets(),
         execution_models=synthetic_execution_models(),
         handlers=handlers,
