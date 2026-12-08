@@ -36,17 +36,16 @@ from typing import Any
 import pandas as pd
 
 from screener.calendars.protocol import TradingCalendar
-from screener.data.bar_quality import BAR_COLUMNS, BarQualityChecker, BarQualityResult
+from screener.data.bar_quality import BAR_COLUMNS, BarQualityChecker
 from screener.data.corporate_actions import CorporateActionsStore
 from screener.data.jump_check import JumpChecker
 from screener.data.panel_loader import BARS_DIR, BARS_SUFFIX, BarFrameValidator
 from screener.data.quality_report import (
     Clock,
     DuplicateSymbolError,
-    QualityReportBuilder,
-    TickerQuality,
     render,
 )
+from screener.data.quality_report_assembly import ReportAssembler
 from screener.data.snapshot_freeze import SourceUrl
 from screener.data.split_adjuster import SplitAdjuster
 from screener.domain.enums import AdjustmentMode, BarQuality, FetchOutcome
@@ -298,7 +297,17 @@ class BuildDirectoryProducer:
         per_mode = {m: self._bars_for(m, raw, actions) for m in modes}
         checker = BarQualityChecker(inputs.calendar)
         results = {s: checker.check(f) for s, f in raw.items()}
-        report = self._report(inputs, raw, results, actions, symbols, lines)
+        report = ReportAssembler(self._jumps).assemble(
+            inputs.calendar,
+            inputs.clock,
+            inputs.start,
+            inputs.end,
+            raw,
+            results,
+            actions,
+            symbols,
+            lines,
+        )
 
         def write(root: Path) -> None:
             for mode, frames in per_mode.items():
@@ -358,22 +367,6 @@ class BuildDirectoryProducer:
             s: self._adjuster.adjust(s, frame, actions).frame[BAR_COLUMNS]
             for s, frame in raw.items()
         }
-
-    def _report(
-        self,
-        inputs: BuildInputs,
-        raw: dict[str, pd.DataFrame],
-        results: dict[str, BarQualityResult],
-        actions: pd.DataFrame,
-        symbols: Sequence[str],
-        lines: Sequence[str],
-    ) -> dict[str, Any]:
-        tickers = [
-            TickerQuality(s, results[s], self._jumps.check(s, f, actions))
-            for s, f in raw.items()
-        ]
-        builder = QualityReportBuilder(inputs.calendar, inputs.clock)
-        return builder.build(inputs.start, inputs.end, tickers, lines, symbols)
 
 
 def build_directory(inputs: BuildInputs) -> Path:

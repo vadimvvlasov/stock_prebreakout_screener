@@ -9,10 +9,12 @@ import argparse
 import sys
 import time
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import screener
+from screener.calendars import CalendarRangeError, NyseCalendar
+from screener.calendars.protocol import TradingCalendar
 from screener.data.batch_fetcher import RateLimitStreakError
 from screener.data.corporate_actions import (
     ActionExtractor,
@@ -30,7 +32,13 @@ from screener.data.ingest_corporate_actions import (
     RawDirectoryError,
     ingest_directory,
 )
+from screener.data.quality_report import write as write_quality_report
 from screener.data.quality_report_calendar import read_calendar_source
+from screener.data.quality_report_job import (
+    QualityReportInputs,
+    QualityReportJob,
+    QualityReportJobError,
+)
 from screener.data.snapshot_freeze import (
     BuildDirScanner,
     SnapshotError,
@@ -488,6 +496,83 @@ def _run_snapshot_freeze(args: argparse.Namespace, clock: Clock) -> int:
     return EXIT_OK
 
 
+def _iso_date(text: str) -> date:
+    try:
+        if len(text) != 10:
+            raise ValueError(text)
+        return date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"expected an ISO date YYYY-MM-DD, got {text!r}"
+        ) from None
+
+
+def make_quality_report_registrar(calendar: TradingCalendar, clock: Clock) -> Registrar:
+    """Registrar of ``data quality-report``; calendar and clock are injected."""
+
+    def register(subparsers) -> None:
+        parser = subparsers.add_parser(
+            "quality-report",
+            help="write quality_report.json from the stored raw fetches",
+        )
+        parser.add_argument(
+            "--start", required=True, type=_iso_date, help="first session (ISO date)"
+        )
+        parser.add_argument(
+            "--end", required=True, type=_iso_date, help="last session (ISO date)"
+        )
+        parser.add_argument(
+            "--data-dir",
+            type=Path,
+            default=Path("data"),
+            help="data directory (default: data); fetch log in "
+            "<data-dir>/raw/yfinance/fetch_log.jsonl, actions in "
+            "<data-dir>/corporate_actions/corporate_actions.parquet, output "
+            "<data-dir>/quality/quality_report.json",
+        )
+        parser.add_argument("--log-path", type=Path, help="override the fetch log")
+        parser.add_argument(
+            "--actions-path", type=Path, help="override the actions store file"
+        )
+        parser.add_argument("--output", type=Path, help="override the output file")
+        parser.set_defaults(
+            handler=lambda args: _run_quality_report(args, calendar, clock),
+            parser=parser,
+        )
+
+    return register
+
+
+def _run_quality_report(
+    args: argparse.Namespace, calendar: TradingCalendar, clock: Clock
+) -> int:
+    if args.start > args.end:
+        args.parser.error(f"--start {args.start} is after --end {args.end}")
+    data_dir: Path = args.data_dir
+    inputs = QualityReportInputs(
+        fetch_log_path=args.log_path
+        or data_dir / "raw" / "yfinance" / "fetch_log.jsonl",
+        actions_path=args.actions_path
+        or data_dir / "corporate_actions" / "corporate_actions.parquet",
+        calendar=calendar,
+        start=args.start,
+        end=args.end,
+        clock=clock,
+    )
+    output = args.output or data_dir / "quality" / "quality_report.json"
+    try:
+        report = QualityReportJob().run(inputs)
+        write_quality_report(report, output)
+    except (QualityReportJobError, CalendarRangeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except KeyboardInterrupt:
+        print("interrupted; no report was written", file=sys.stderr)
+        return EXIT_INTERRUPTED
+    print(output)
+    return EXIT_OK
+
+
 def _format_counts(result) -> str:
     return (
         f"ok={result.ok} failed={result.failed} skipped={result.skipped} "
@@ -502,6 +587,7 @@ DATA_REGISTRARS: list[Registrar] = [
     make_fetch_history_registrar(yfinance_fetch, time.sleep, _utc_now),
     make_ingest_corporate_actions_registrar(_utc_now),
     make_snapshot_freeze_registrar(_utc_now),
+    make_quality_report_registrar(NyseCalendar(), _utc_now),
 ]
 
 REGISTRARS: list[Registrar] = [
