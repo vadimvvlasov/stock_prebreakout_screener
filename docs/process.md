@@ -38,8 +38,15 @@ Lifecycle
 1. Pick the next issue, never one labelled `blocked`:
    - first the lowest-numbered open issue labelled `mvp` whose dependencies
      (named in its Constraints or Description) are all closed
-   - when no `mvp` issue is left, the lowest-numbered open issue. Issues
-     labelled `follow-up` are picked only when no other open issue is left
+   - when no `mvp` issue is left, work the milestones in this order:
+     A. Hygiene, B. Real data pipeline, C. Backtest on real data,
+     D. API on real engine, E. Calibration, F. Frontend and deploy.
+     Within a milestone take the lowest-numbered open issue whose
+     dependencies are closed. Do not start a later milestone while an
+     earlier one has open issues, unless the user reprioritizes
+   - issues in the `Parked` milestone and issues without a milestone are
+     picked only when no other open issue is left. The `follow-up` label
+     no longer affects the order; the milestone does
 
    The label `mvp` marks the research MVP: the scanner on a real frozen
    snapshot and a reproducible baseline backtest (handoff Phase 1-2 exit).
