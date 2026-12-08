@@ -5,14 +5,17 @@ description = "Weekly pre-breakout stock screener and backtest engine"
 requires-python = ">=3.12"
 dependencies = [
     "exchange-calendars>=4.13.4",
+    "fastapi>=0.165.2",
     "optuna>=5.1.0",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
+    "uvicorn>=0.55.0",
     "yfinance>=1.8.0",
 ]
 
 [project.scripts]
 screener = "screener.cli:main"
+screener-api = "screener.api.main:main"
 
 [build-system]
 requires = ["uv_build>=0.9.22,<0.10.0"]
@@ -23,6 +26,7 @@ module-name = "screener"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "marimo>=0.26.1",
     "matplotlib>=3.9.0",
     "pytest>=9.2.0",
