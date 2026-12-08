@@ -43,6 +43,14 @@ def _is_count(value: object) -> bool:
 
 
 class RunContext(Protocol):
+    @property
+    def job_id(self) -> str:
+        """Stable across retries: key published results by it (at-least-once)."""
+        ...
+
+    @property
+    def attempt(self) -> int: ...
+
     def report_progress(self, completed: int, total: int | None, unit: str) -> None: ...
 
     def heartbeat(self) -> None: ...
